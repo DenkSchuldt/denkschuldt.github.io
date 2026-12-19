@@ -16,3 +16,12 @@ body {
 body {
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
+
+:root[data-denkos-reality="grayscale"],
+:root[data-denkos-reality="grayscale"] :is(:modal, :fullscreen) {
+  filter: grayscale(1);
+}
+
+:root[data-denkos-reality="grayscale"] :modal::backdrop {
+  background-color: rgb(0 0 0 / 44%);
+}
