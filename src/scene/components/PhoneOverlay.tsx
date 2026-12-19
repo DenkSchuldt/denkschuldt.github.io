@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { NOW_PLAYING_TRACK } from "../../content/phone";
 import { solveHomography } from "../homography";
+import { REALITIES } from "../reality/RealityProvider";
 import { useWorkingSetStore } from "../runtime/working-set";
 
 import type { ScreenProjectionRef } from "../screenProjection";
@@ -188,7 +189,7 @@ export function PhoneOverlay({
   poemsLoading,
   onOpenPoetry,
   activeReality,
-  onOpenReality,
+  onSelectReality,
 }: {
   visible: boolean;
   projectionRef: ScreenProjectionRef;
@@ -196,9 +197,12 @@ export function PhoneOverlay({
   poemsLoading: boolean;
   onOpenPoetry: () => void;
   activeReality: Reality;
-  onOpenReality?: () => void;
+  onSelectReality: (id: Reality["id"]) => void;
 }) {
   const workingSet = useWorkingSetStore();
+  const overlayRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const dialogTitleId = useId();
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [present, setPresent] = useState(visible);
   const { time, date } = useLockScreenClock();
@@ -223,6 +227,7 @@ export function PhoneOverlay({
       setPresent(true);
       return;
     }
+    dialogRef.current?.close();
     const timer = window.setTimeout(() => setPresent(false), 480);
     return () => window.clearTimeout(timer);
   }, [visible]);
@@ -242,6 +247,7 @@ export function PhoneOverlay({
         const transform = solveHomography(source, projection.points);
         if (transform) {
           shell.style.transform = transform;
+          overlayRef.current?.style.setProperty("--denkos-screen-transform", transform);
           shell.style.visibility = "visible";
         }
       }
@@ -255,7 +261,11 @@ export function PhoneOverlay({
   const poetrySecondary = latestPoem ? `“${latestPoem.title}”` : null;
 
   return (
-    <section className={`denkos-lockscreen${visible ? "" : " is-exiting"}`} aria-hidden="true">
+    <section
+      ref={overlayRef}
+      className={`denkos-lockscreen${visible ? "" : " is-exiting"}`}
+      aria-hidden={!visible}
+    >
       <div
         ref={shellRef}
         className="denkos-lockscreen-shell"
@@ -311,13 +321,49 @@ export function PhoneOverlay({
             label="Workspace"
             primary={`Reality: ${activeReality.label}`}
             secondary="Change reality"
-            onSelect={onOpenReality}
+            onSelect={() => dialogRef.current?.showModal()}
           />
         </div>
         <p className="denkos-lockscreen-wordmark" aria-hidden="true">
           denkOS
         </p>
       </div>
+      <dialog
+        ref={dialogRef}
+        className="denkos-reality-dialog"
+        aria-labelledby={dialogTitleId}
+        style={{ width: SCREEN_LOGICAL_WIDTH, height: SCREEN_LOGICAL_HEIGHT }}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <div className="denkos-reality-card">
+          <header className="denkos-reality-heading">
+            <h2 id={dialogTitleId}>Reality</h2>
+            <p>Choose a reality for DenkOS.</p>
+          </header>
+          {REALITIES.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className="denkos-reality-option"
+              aria-pressed={activeReality.id === id}
+              onClick={() => {
+                onSelectReality(id);
+                dialogRef.current?.close();
+              }}
+            >
+              {label}
+              {activeReality.id === id && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="denkos-reality-option denkos-reality-cancel"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+        </div>
+      </dialog>
     </section>
   );
 }

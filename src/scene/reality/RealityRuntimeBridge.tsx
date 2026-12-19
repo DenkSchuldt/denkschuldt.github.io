@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { useRenderDemand } from "../runtime/render-scheduler";
+import { createAnimeMaterialPass } from "./animeMaterials";
 import { useActiveReality } from "./RealityProvider";
+
+import type { Reality } from "./RealityProvider";
 
 const FIELD_HUE = 216.7 / 360;
 const FIELD_SATURATION = 0.72;
 const FIELD_LIGHTNESS = 0.42;
 const BLUEPRINT_FIELD = new THREE.Color().setHSL(FIELD_HUE, FIELD_SATURATION, FIELD_LIGHTNESS);
+const ANIME_FIELD = new THREE.Color("#322747");
 const TECHNICAL_LIGHT = "#ebeced";
 const MAPPED_SURFACE_TONE = new THREE.Color().setHSL(FIELD_HUE, 0.35, 0.1);
 const BLUEPRINT_ROUGHNESS = 1;
@@ -72,17 +76,18 @@ const wireframeGeometryCache = new WeakMap<THREE.BufferGeometry, THREE.Wireframe
 
 function applyBlueprintPass(
   scene: THREE.Scene,
-  toBlueprint: boolean,
+  reality: Reality["id"],
   edgeLineCache: THREE.LineSegments[],
 ): ColorTransitionEntry[] {
+  const toBlueprint = reality === "blueprint";
   const entries: ColorTransitionEntry[] = [];
   const buildEdges = edgeLineCache.length === 0;
-  const addColor = (color: THREE.Color, blueprintTarget: THREE.Color) => {
+  const addColor = (color: THREE.Color, target?: THREE.Color) => {
     const original = originalColorFor(color);
     entries.push({
       live: color,
       from: color.clone(),
-      to: toBlueprint ? blueprintTarget : original,
+      to: target ?? original,
     });
   };
   scene.traverse((object) => {
@@ -95,7 +100,11 @@ function applyBlueprintPass(
       const hasPhotoMap = Boolean(colored.map);
       addColor(
         colored.color,
-        hasPhotoMap ? MAPPED_SURFACE_TONE : blueprintTone(originalColorFor(colored.color)),
+        toBlueprint
+          ? hasPhotoMap
+            ? MAPPED_SURFACE_TONE
+            : blueprintTone(originalColorFor(colored.color))
+          : undefined,
       );
       if (hasPhotoMap) {
         if (colored.toneMapped !== undefined) {
@@ -142,25 +151,46 @@ function applyBlueprintPass(
       edgeLineCache.push(line);
     }
   });
-  if (scene.background instanceof THREE.Color) addColor(scene.background, BLUEPRINT_FIELD);
-  if (scene.fog) addColor(scene.fog.color, BLUEPRINT_FIELD);
+  let field: THREE.Color | undefined;
+  if (toBlueprint) field = BLUEPRINT_FIELD;
+  if (reality === "anime") field = ANIME_FIELD;
+  if (scene.background instanceof THREE.Color) addColor(scene.background, field);
+  if (scene.fog) addColor(scene.fog.color, field);
   edgeLineCache.forEach((line) => {
     line.visible = toBlueprint;
   });
   return entries;
 }
 
-export function RealityRuntimeBridge() {
+export function RealityRuntimeBridge({ revision }: { revision: string }) {
   const scene = useThree((state) => state.scene);
   const realityId = useActiveReality((reality) => reality.id);
   const renderDemand = useRenderDemand("reality-runtime");
   const edgeLinesRef = useRef<THREE.LineSegments[]>([]);
   const transitionRef = useRef<{ entries: ColorTransitionEntry[]; start: number } | null>(null);
 
+  const animePass = useRef<ReturnType<typeof createAnimeMaterialPass> | null>(null);
+
+  useLayoutEffect(() => {
+    if (realityId !== "anime") return;
+    const pass = createAnimeMaterialPass();
+    animePass.current = pass;
+    return () => {
+      pass.dispose();
+      animePass.current = null;
+      renderDemand.invalidate("reality-transition");
+    };
+  }, [realityId, renderDemand]);
+
+  useLayoutEffect(() => {
+    if (!animePass.current) return;
+    animePass.current.sync(scene);
+    renderDemand.invalidate("reality-transition");
+  }, [realityId, renderDemand, revision, scene]);
+
   useEffect(() => {
-    const toBlueprint = realityId === "blueprint";
     transitionRef.current = {
-      entries: applyBlueprintPass(scene, toBlueprint, edgeLinesRef.current),
+      entries: applyBlueprintPass(scene, realityId, edgeLinesRef.current),
       start: performance.now(),
     };
     renderDemand.invalidate("reality-transition");

@@ -10,6 +10,7 @@ export interface Reality {
 export const REALITIES: readonly Reality[] = [
   { id: "cinematic", label: "Cinematic" },
   { id: "blueprint", label: "Blueprint" },
+  { id: "anime", label: "Anime" },
 ];
 
 const REALITY_STORAGE_KEY = "denkos-reality";
@@ -36,9 +37,9 @@ export class RealityStore {
       sessionStorage.setItem(REALITY_STORAGE_KEY, reality.id);
     } catch {}
   }
-  next() {
-    const index = REALITIES.findIndex((reality) => reality.id === this.snapshot.id);
-    this.commit(REALITIES[(index + 1) % REALITIES.length]);
+  select(id: Reality["id"]) {
+    const reality = REALITIES.find((option) => option.id === id);
+    if (reality && reality !== this.snapshot) this.commit(reality);
   }
 }
 

@@ -33,26 +33,34 @@ export function Lighting({
   features: ResolvedQualityFeatures;
 }) {
   const aspect = useThree((state) => state.size.width / state.size.height);
-  const blueprint = useActiveReality((reality) => reality.id === "blueprint");
+  const reality = useActiveReality(({ id }) => id);
+  const blueprint = reality === "blueprint";
+  const anime = reality === "anime";
+  const fill = resolveHemisphereIntensity(bounce, aspect);
+  const fillArgs: [string, string, number] = ["#dde4e6", "#4a3c30", fill];
+  if (blueprint) {
+    fillArgs[0] = "#b8c6db";
+    fillArgs[1] = "#16223a";
+    fillArgs[2] = fill * 1.6;
+  }
+  if (anime) {
+    fillArgs[0] = "#d9d7ff";
+    fillArgs[1] = "#655078";
+    fillArgs[2] = fill * 1.15;
+  }
+  let keyColor = sunColor;
+  if (blueprint) keyColor = "#cfe0f5";
+  if (anime) keyColor = "#ffcb99";
   const directionalShadows =
     shadowsEnabled && features.allShadows && features.directionalShadow && !blueprint;
   return (
     <>
-      {fillEnabled && (
-        <hemisphereLight
-          name="hemisphere-fill"
-          args={
-            blueprint
-              ? ["#b8c6db", "#16223a", resolveHemisphereIntensity(bounce, aspect) * 1.6]
-              : ["#dde4e6", "#4a3c30", resolveHemisphereIntensity(bounce, aspect)]
-          }
-        />
-      )}
+      {fillEnabled && <hemisphereLight name="hemisphere-fill" args={fillArgs} />}
       <directionalLight
         key={`sun-key:${profile.shadows.directionalMapSize}`}
         name="sun-key"
         position={RENDERING_INTENT.lighting.sunPosition}
-        color={blueprint ? "#cfe0f5" : sunColor}
+        color={keyColor}
         intensity={blueprint ? sun * 0.2 : sun}
         castShadow={directionalShadows}
         shadow-mapSize={[profile.shadows.directionalMapSize, profile.shadows.directionalMapSize]}
@@ -64,13 +72,13 @@ export function Lighting({
         shadow-camera-top={6}
         shadow-camera-bottom={-3}
         shadow-bias={-0.00018}
-        shadow-radius={resolveSunShadowRadius(profile.shadows.directionalMapSize)}
+        shadow-radius={anime ? 1 : resolveSunShadowRadius(profile.shadows.directionalMapSize)}
       />
       {fillEnabled && !blueprint && (
         <pointLight
           name="desk-fill"
           position={[-1.55, 1.72, -1.05]}
-          color="#ff9b50"
+          color={anime ? "#ff98bb" : "#ff9b50"}
           intensity={desk * 0.24}
           distance={2.7}
           decay={2}
