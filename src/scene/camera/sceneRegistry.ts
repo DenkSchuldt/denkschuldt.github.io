@@ -324,8 +324,8 @@ export const FOCUS_COLLECTIONS: Record<string, FocusCollectionDefinition> = {
 export const GUIDED_SCENE_IDS: SceneId[] = [
   "opening",
   "about",
-  "certificates",
   "projects",
+  "certificates",
   "wall",
   "phone",
   "poems",

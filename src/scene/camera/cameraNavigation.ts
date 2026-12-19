@@ -14,7 +14,7 @@ export function getAdjacentShot(
   direction: -1 | 1,
   visitedAutoScenes: readonly SceneId[] = [],
 ): ShotId | null {
-  if (current === "certificate-detail") return direction > 0 ? "projects" : "certificates";
+  if (current === "certificate-detail" && direction < 0) return "certificates";
   if (
     current === "workspace" ||
     current === "project-detail" ||
@@ -22,7 +22,9 @@ export function getAdjacentShot(
     current === "movie-detail"
   )
     return null;
-  const scene = getAdjacentScene(sceneForCameraTarget(current), direction, visitedAutoScenes);
+  const currentScene =
+    current === "certificate-detail" ? "certificates" : sceneForCameraTarget(current);
+  const scene = getAdjacentScene(currentScene, direction, visitedAutoScenes);
   return scene ? SCENE_REGISTRY[scene].cameraTarget : null;
 }
 
