@@ -679,7 +679,10 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
 
   const realityStore = useRealityStore();
   const activeReality = useActiveReality((reality) => reality);
-  const openRealityStyleSelector = useCallback(() => realityStore.next(), [realityStore]);
+  const selectReality = useCallback(
+    (id: Parameters<typeof realityStore.select>[0]) => realityStore.select(id),
+    [realityStore],
+  );
 
   const openPhotoLightbox = useCallback(() => {
     setPhotoLightboxOpen(true);
@@ -773,7 +776,9 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
                   poemReaderOpen || cameraSystem.selectedFocusCollection === "certificates"
                 }
               />
-              <RealityRuntimeBridge />
+              <RealityRuntimeBridge
+                revision={`${sceneReady}:${cameraSystem.selectedScene}:${qualityProfile.id}`}
+              />
               <Profiler id="Scene" onRender={onProfile}>
                 <Suspense fallback={null}>
                   <Scene
@@ -908,7 +913,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
                 poemsLoading={phonePoemsContent.loading}
                 onOpenPoetry={openLatestPoemFromPhone}
                 activeReality={activeReality}
-                onOpenReality={openRealityStyleSelector}
+                onSelectReality={selectReality}
               />
             </Suspense>
           )}

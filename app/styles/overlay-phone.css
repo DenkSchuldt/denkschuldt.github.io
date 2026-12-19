@@ -4,6 +4,11 @@
    real DOM/CSS rather than a baked texture so text stays sharp at any
    distance/DPR. */
 .denkos-lockscreen {
+  --denkos-card-radius: 18px;
+  --denkos-card-border: rgb(255 255 255 / 8%);
+  --denkos-text: #eef2f6;
+  --denkos-muted: #aab6c4;
+  --denkos-font: "Roboto", "Helvetica Neue", Arial, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 34;
@@ -31,8 +36,8 @@
     linear-gradient(180deg, rgba(8, 13, 17, 0.24), rgba(6, 10, 13, 0.54)),
     radial-gradient(120% 70% at 50% -10%, rgba(150, 170, 192, 0.12), transparent 60%),
     url("/phone/pinscher-wallpaper.jpeg") center center / cover no-repeat;
-  color: #eef2f6;
-  font-family: "Roboto", "Helvetica Neue", Arial, sans-serif;
+  color: var(--denkos-text);
+  font-family: var(--denkos-font);
   transform-origin: 0 0;
   pointer-events: auto;
   /* IPHONE_SCREEN_GEOMETRY (objects/DeskObjects.tsx) now rounds its corners
@@ -64,7 +69,7 @@
 }
 .denkos-lockscreen-date {
   margin: 8px 0 0;
-  color: #aab6c4;
+  color: var(--denkos-muted);
   font-size: 19px;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -82,8 +87,8 @@
   gap: 13px;
   width: 100%;
   padding: 16px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  border: 1px solid var(--denkos-card-border);
+  border-radius: var(--denkos-card-radius);
   background: rgba(22, 26, 31, 0.6);
   color: inherit;
   font-family: inherit;
@@ -206,4 +211,85 @@
     opacity: 0;
     transform: scale(0.985);
   }
+}
+
+.denkos-reality-dialog {
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--denkos-text);
+  font: 20px/1.35 var(--denkos-font);
+  transform: var(--denkos-screen-transform);
+  transform-origin: 0 0;
+  clip-path: inset(0 round 78px);
+  pointer-events: auto;
+}
+
+.denkos-reality-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.denkos-reality-dialog::backdrop {
+  background: rgb(6 10 13 / 44%);
+}
+
+.denkos-reality-card {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--denkos-card-border);
+  border-radius: var(--denkos-card-radius);
+  background: linear-gradient(160deg, #2a333d, #161a1f 78%);
+}
+
+.denkos-reality-heading {
+  padding: 20px 20px 16px;
+  text-align: center;
+}
+
+.denkos-reality-heading h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.denkos-reality-heading p {
+  margin: 5px 0 0;
+  color: var(--denkos-muted);
+  font-size: 17px;
+}
+
+.denkos-reality-option {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.denkos-reality-option:is(:hover, :focus-visible) {
+  background: rgb(160 202 255 / 12%);
+}
+
+.denkos-reality-option span,
+.denkos-reality-cancel {
+  color: #a0caff;
+}
+
+.denkos-reality-cancel {
+  justify-content: center;
 }

@@ -55,7 +55,9 @@ export default function CinematicEffects({
 }) {
   const dof = useRef<DepthOfFieldEffect | null>(null);
   const gl = useThree((state) => state.gl);
-  const blueprint = useActiveReality((reality) => reality.id === "blueprint");
+  const reality = useActiveReality(({ id }) => id);
+  const blueprint = reality === "blueprint";
+  const anime = reality === "anime";
   const renderDemand = useRenderDemand("cinematic-effects"),
     scheduler = useRenderSchedulerStore();
   const composerActive = isolation.postProcessing && features.postProcessing;
@@ -67,7 +69,7 @@ export default function CinematicEffects({
   }, [composerActive, gl]);
   useEffect(
     () => renderDemand.acquireFor({ reason: "effects-settle", priority: 2 }, 500),
-    [composerActive, profile.id, readingMode, renderDemand],
+    [composerActive, profile.id, readingMode, reality, renderDemand],
   );
   useFrame(() =>
     measurePerformanceTask("CinematicEffectsFocusUpdate", () => {
@@ -85,7 +87,7 @@ export default function CinematicEffects({
   if (!composerActive) return null;
   return (
     <ManagedEffectComposer>
-      {isolation.ambientOcclusion && features.ambientOcclusion && !blueprint ? (
+      {isolation.ambientOcclusion && features.ambientOcclusion && !blueprint && !anime ? (
         <N8AO
           aoRadius={profile.postprocessing.ao.radius}
           intensity={profile.postprocessing.ao.intensity}
@@ -94,7 +96,7 @@ export default function CinematicEffects({
           halfRes={profile.postprocessing.ao.halfResolution}
         />
       ) : null}
-      {features.depthOfField ? (
+      {features.depthOfField && !anime ? (
         <DepthOfField
           ref={dof}
           focusDistance={s.focusDistance}
@@ -103,7 +105,7 @@ export default function CinematicEffects({
           height={profile.postprocessing.dof.height}
         />
       ) : null}
-      {isolation.bloom && features.bloom ? (
+      {isolation.bloom && features.bloom && !anime ? (
         <Bloom
           intensity={readingMode || blueprint ? 0 : profile.postprocessing.bloom.intensity}
           luminanceThreshold={profile.postprocessing.bloom.luminanceThreshold}
