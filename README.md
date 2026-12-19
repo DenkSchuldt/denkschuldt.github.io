@@ -53,9 +53,9 @@ certificados o poemas— añaden un segundo nivel de navegación sin crear otro 
 stateDiagram-v2
   [*] --> Opening: /
   Opening --> About: /about
-  About --> Certificates: /certificates
-  Certificates --> Projects: /projects
-  Projects --> Wall: /wall
+  About --> Projects: /projects
+  Projects --> Certificates: /certificates
+  Certificates --> Wall: /wall
   Wall --> Phone: avance automático
   Phone --> Poems: /poems
   Poems --> Opening: recorrido completo

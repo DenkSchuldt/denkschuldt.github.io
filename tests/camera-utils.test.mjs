@@ -78,10 +78,13 @@ test("reduced motion shortens long transitions", () => {
 
 test("camera navigation resolves adjacent swipe targets", () => {
   assert.equal(getAdjacentCameraTarget("opening", 1), "about");
-  assert.equal(getAdjacentCameraTarget("about", 1), "certificates");
-  assert.equal(getAdjacentCameraTarget("certificates", 1), "projects");
-  assert.equal(getAdjacentCameraTarget("projects", -1), "certificates");
-  assert.equal(getAdjacentCameraTarget("certificate-detail", 1), "projects");
+  assert.equal(getAdjacentCameraTarget("about", 1), "projects");
+  assert.equal(getAdjacentCameraTarget("projects", 1), "certificates");
+  assert.equal(getAdjacentCameraTarget("certificates", 1), "wall");
+  assert.equal(getAdjacentCameraTarget("certificates", -1), "projects");
+  assert.equal(getAdjacentCameraTarget("projects", -1), "about");
+  assert.equal(getAdjacentCameraTarget("certificate-detail", 1), "wall");
+  assert.equal(getAdjacentCameraTarget("certificate-detail", 1, ["wall"]), "phone");
   assert.equal(getAdjacentCameraTarget("certificate-detail", -1), "certificates");
   assert.equal(getAdjacentCameraTarget("about", -1), "opening");
   assert.equal(getAdjacentCameraTarget("drawer", 1), "opening");
@@ -100,11 +103,11 @@ test("canvas taps leave collection objects in control", () => {
 
 test("auto Scenes advance only after their camera has settled", () => {
   assert.deepEqual(SCENE_REGISTRY.wall.autoAdvance, { to: "phone", delay: 0.18 });
-  assert.equal(getAdjacentScene("projects", 1), "wall");
-  assert.equal(getAdjacentScene("projects", 1, ["wall"]), "phone");
-  assert.equal(getAdjacentCameraTarget("projects", 1, ["wall"]), "phone");
-  assert.equal(getAdjacentScene("phone", -1), "projects");
-  assert.equal(getAdjacentScene("wall", -1), "projects");
+  assert.equal(getAdjacentScene("certificates", 1), "wall");
+  assert.equal(getAdjacentScene("certificates", 1, ["wall"]), "phone");
+  assert.equal(getAdjacentCameraTarget("certificates", 1, ["wall"]), "phone");
+  assert.equal(getAdjacentScene("phone", -1), "certificates");
+  assert.equal(getAdjacentScene("wall", -1), "certificates");
   const settled = {
     sceneId: "wall",
     requestedScene: "wall",
@@ -269,8 +272,8 @@ test("guided Scenes preserve the cinematic order and skip Drawer", () => {
   assert.deepEqual(GUIDED_SCENE_IDS, [
     "opening",
     "about",
-    "certificates",
     "projects",
+    "certificates",
     "wall",
     "phone",
     "poems",
