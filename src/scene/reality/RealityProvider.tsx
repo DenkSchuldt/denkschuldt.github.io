@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 export interface Reality {
   id: string;
@@ -11,6 +18,7 @@ export const REALITIES: readonly Reality[] = [
   { id: "cinematic", label: "Cinematic" },
   { id: "blueprint", label: "Blueprint" },
   { id: "anime", label: "Anime" },
+  { id: "grayscale", label: "Grayscale" },
 ];
 
 const REALITY_STORAGE_KEY = "denkos-reality";
@@ -52,6 +60,18 @@ export function RealityProvider({ children }: { children: React.ReactNode }) {
         typeof window === "undefined" ? null : sessionStorage.getItem(REALITY_STORAGE_KEY),
       ),
   );
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const update = () => {
+      root.dataset.denkosReality = store.getSnapshot().id;
+    };
+    update();
+    const unsubscribe = store.subscribe(update);
+    return () => {
+      unsubscribe();
+      delete root.dataset.denkosReality;
+    };
+  }, [store]);
   return <RealityContext.Provider value={store}>{children}</RealityContext.Provider>;
 }
 

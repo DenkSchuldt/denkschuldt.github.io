@@ -36,6 +36,7 @@ export function Lighting({
   const reality = useActiveReality(({ id }) => id);
   const blueprint = reality === "blueprint";
   const anime = reality === "anime";
+  const grayscale = reality === "grayscale";
   const fill = resolveHemisphereIntensity(bounce, aspect);
   const fillArgs: [string, string, number] = ["#dde4e6", "#4a3c30", fill];
   if (blueprint) {
@@ -48,9 +49,29 @@ export function Lighting({
     fillArgs[1] = "#655078";
     fillArgs[2] = fill * 1.15;
   }
+  if (grayscale) {
+    fillArgs[0] = "#e8e8e8";
+    fillArgs[1] = "#252525";
+    fillArgs[2] = fill * 0.66;
+  }
   let keyColor = sunColor;
-  if (blueprint) keyColor = "#cfe0f5";
-  if (anime) keyColor = "#ffcb99";
+  let keyIntensity = sun;
+  let deskColor = "#ff9b50";
+  let deskIntensity = desk * 0.24;
+  if (blueprint) {
+    keyColor = "#cfe0f5";
+    keyIntensity = sun * 0.2;
+  }
+  if (anime) {
+    keyColor = "#ffcb99";
+    deskColor = "#ff98bb";
+  }
+  if (grayscale) {
+    keyColor = "#ffffff";
+    keyIntensity = sun * 1.12;
+    deskColor = "#dedede";
+    deskIntensity = desk * 0.33;
+  }
   const directionalShadows =
     shadowsEnabled && features.allShadows && features.directionalShadow && !blueprint;
   return (
@@ -61,7 +82,7 @@ export function Lighting({
         name="sun-key"
         position={RENDERING_INTENT.lighting.sunPosition}
         color={keyColor}
-        intensity={blueprint ? sun * 0.2 : sun}
+        intensity={keyIntensity}
         castShadow={directionalShadows}
         shadow-mapSize={[profile.shadows.directionalMapSize, profile.shadows.directionalMapSize]}
         // Keep depth precision local to this room instead of the 500-unit default.
@@ -78,8 +99,8 @@ export function Lighting({
         <pointLight
           name="desk-fill"
           position={[-1.55, 1.72, -1.05]}
-          color={anime ? "#ff98bb" : "#ff9b50"}
-          intensity={desk * 0.24}
+          color={deskColor}
+          intensity={deskIntensity}
           distance={2.7}
           decay={2}
         />

@@ -16,6 +16,7 @@ const FIELD_SATURATION = 0.72;
 const FIELD_LIGHTNESS = 0.42;
 const BLUEPRINT_FIELD = new THREE.Color().setHSL(FIELD_HUE, FIELD_SATURATION, FIELD_LIGHTNESS);
 const ANIME_FIELD = new THREE.Color("#322747");
+const GRAYSCALE_FIELD = new THREE.Color("#242424");
 const TECHNICAL_LIGHT = "#ebeced";
 const MAPPED_SURFACE_TONE = new THREE.Color().setHSL(FIELD_HUE, 0.35, 0.1);
 const BLUEPRINT_ROUGHNESS = 1;
@@ -154,6 +155,7 @@ function applyBlueprintPass(
   let field: THREE.Color | undefined;
   if (toBlueprint) field = BLUEPRINT_FIELD;
   if (reality === "anime") field = ANIME_FIELD;
+  if (reality === "grayscale") field = GRAYSCALE_FIELD;
   if (scene.background instanceof THREE.Color) addColor(scene.background, field);
   if (scene.fog) addColor(scene.fog.color, field);
   edgeLineCache.forEach((line) => {
