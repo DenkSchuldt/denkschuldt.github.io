@@ -23,16 +23,42 @@ const VERTEX = /* glsl */ `
   #endif
 `;
 
+const NOISE = /* glsl */ `
+  float fractureHash(vec2 p) {
+    vec3 k = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
+    k += dot(k, k.yzx + 33.33);
+    return fract((k.x + k.y) * k.z);
+  }
+
+  float fractureNoise(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3. - 2. * f);
+    return mix(
+      mix(fractureHash(cell), fractureHash(cell + vec2(1., 0.)), f.x),
+      mix(fractureHash(cell + vec2(0., 1.)), fractureHash(cell + vec2(1., 1.)), f.x),
+      f.y
+    );
+  }
+`;
+
 const FRAGMENT = /* glsl */ `
   vec3 p = vFractureWorld;
   float age = max(0., fractureTime - .24);
-  float phase = age * .44 * fractureMotion;
-  float ink = sin(p.x * 1.65 + p.z * 1.12 + sin(p.y * 1.8) + phase);
-  float bloom = sin(p.y * 1.7 - p.z * 1.43 + sin(p.x * 1.1) - phase * 1.24);
-  float tide = sin(p.z * 1.86 + p.x * .44 + sin(p.y * 1.33) + phase * .71);
-  float paintedWeight = smoothstep(-.45, .78, ink) * .90;
-  float planWeight = smoothstep(-.22, .84, bloom) * .92;
-  float grayWeight = smoothstep(.0, .88, tide) * .91;
+  float phase = age * fractureMotion;
+  vec2 field = p.xz + vec2(p.y * .72, p.y * 1.13);
+  #ifdef FRACTURE_ART
+    field = vFractureUv * vec2(3.45, 4.28) + field * .34;
+  #endif
+  float warp = fractureNoise(field * .55 + vec2(8.3, -phase * .10));
+  vec2 drift = vec2(warp * 1.46, (1. - warp) * .87);
+  float grain = fractureNoise(field * 2.9 + drift - vec2(phase * .068, phase * .043));
+  float ink = fractureNoise(field * .98 + drift + vec2(phase * .11, 2.7)) * .78 + grain * .22;
+  float bloom = fractureNoise(field.yx * 1.21 - drift + vec2(4.2, -phase * .134));
+  float tide = fractureNoise(field * .77 + drift.yx + vec2(-phase * .096, 6.1));
+  float paintedWeight = smoothstep(.24, .75, ink) * .94;
+  float planWeight = smoothstep(.27, .73, bloom) * .94;
+  float grayWeight = smoothstep(.35, .78, tide) * .93;
 
   vec3 base = gl_FragColor.rgb;
   float luma = dot(base, vec3(.2126, .7152, .0722));
@@ -59,7 +85,7 @@ const FRAGMENT = /* glsl */ `
   fused = mix(fused, plan, planWeight * (1. - paintedWeight * .26));
   float fusedLuma = dot(fused, vec3(.2126, .7152, .0722));
   fused = mix(fused, vec3(fusedLuma), grayWeight * (1. - planWeight * .42));
-  float spread = .32 + sin(p.x * 2.1 + sin(p.z * 2.4)) * .23;
+  float spread = .08 + warp * .46;
   float reveal = mix(1., smoothstep(spread, spread + 1.05, age), fractureMotion);
   gl_FragColor.rgb = mix(base, fused, reveal);
 `;
@@ -112,6 +138,7 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
             varying +
             "uniform float fractureTime, fractureMotion;\n" +
             (art ? "uniform sampler2D fractureAnime, fractureBlueprint;\n" : "") +
+            NOISE +
             shader.fragmentShader.replace(
               "#include <tonemapping_fragment>",
               `#include <tonemapping_fragment>\n${FRAGMENT}`,

@@ -18,19 +18,30 @@ export interface Reality {
 
 export const BLUEPRINT_ART_MATERIAL = "denkos-blueprint-art";
 
+export const FRACTURE_PORTRAITS = {
+  phone: {
+    anime: "/realities/anime/pinscher-wallpaper.webp",
+    blueprint: "/realities/blueprint/pinscher.webp",
+  },
+  about: {
+    anime: "/realities/anime/about-photo.webp",
+    blueprint: "/realities/blueprint/about.webp",
+  },
+} as const;
+
 export const REALITIES: readonly Reality[] = [
   { id: "cinematic", label: "Cinematic" },
   {
     id: "blueprint",
     label: "Blueprint",
-    phoneWallpaper: "/realities/blueprint/pinscher.webp",
-    aboutPhoto: "/realities/blueprint/about.webp",
+    phoneWallpaper: FRACTURE_PORTRAITS.phone.blueprint,
+    aboutPhoto: FRACTURE_PORTRAITS.about.blueprint,
   },
   {
     id: "anime",
     label: "Anime",
-    phoneWallpaper: "/realities/anime/pinscher-wallpaper.webp",
-    aboutPhoto: "/realities/anime/about-photo.webp",
+    phoneWallpaper: FRACTURE_PORTRAITS.phone.anime,
+    aboutPhoto: FRACTURE_PORTRAITS.about.anime,
   },
   { id: "grayscale", label: "Grayscale" },
 ];

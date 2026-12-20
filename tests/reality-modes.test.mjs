@@ -73,6 +73,7 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   pass.tick(4);
   assert.equal(shader.uniforms.fractureTime.value, 4);
   assert.equal(shader.uniforms.fractureMotion.value, 1);
+  assert.match(shader.fragmentShader, /float fractureNoise/);
   assert.match(shader.fragmentShader, /paintedWeight/);
   assert.match(shader.fragmentShader, /planWeight/);
   assert.match(shader.fragmentShader, /grayWeight/);

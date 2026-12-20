@@ -7,7 +7,12 @@ import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { useReflectedMaterial } from "../lighting/MaterialReflections";
-import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "../reality";
+import {
+  BLUEPRINT_ART_MATERIAL,
+  FRACTURE_PORTRAITS,
+  useActiveReality,
+  useRealityFracture,
+} from "../reality";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import {
@@ -401,6 +406,29 @@ function PolaroidClip() {
   );
 }
 
+const FRACTURE_POLAROID_MAPS = [
+  "/me-polaroid.jpg",
+  FRACTURE_PORTRAITS.about.anime,
+  FRACTURE_PORTRAITS.about.blueprint,
+].map(withSceneBasePath);
+
+function FracturePolaroidMaterial() {
+  const [base, anime, blueprint] = useTexture(FRACTURE_POLAROID_MAPS);
+  for (const texture of [base, anime, blueprint]) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+  }
+
+  return (
+    <meshBasicMaterial
+      map={base}
+      userData={{ fractureArtwork: { anime, blueprint } }}
+      toneMapped={false}
+      side={THREE.DoubleSide}
+    />
+  );
+}
+
 function PolaroidPhoto({
   active,
   onOpen,
@@ -412,6 +440,7 @@ function PolaroidPhoto({
 }) {
   const photo = useActiveReality(({ aboutPhoto }) => aboutPhoto ?? "/me-polaroid.jpg");
   const blueprint = useActiveReality(({ id }) => id === "blueprint");
+  const fracture = useRealityFracture();
   const texture = useTexture(withSceneBasePath(photo));
   const workingSet = useWorkingSetStore();
   useEffect(() => {
@@ -468,13 +497,23 @@ function PolaroidPhoto({
       </RoundedBox>
       <mesh position={[0, 0.02, -POLAROID_PHOTO_Z_OFFSET]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[POLAROID_PHOTO_WIDTH, POLAROID_PHOTO_HEIGHT]} />
-        <meshBasicMaterial
-          key={blueprint ? "blueprint" : "photo"}
-          name={blueprint ? BLUEPRINT_ART_MATERIAL : ""}
-          map={texture}
-          toneMapped={false}
-          side={THREE.DoubleSide}
-        />
+        {fracture ? (
+          <Suspense
+            fallback={
+              <meshBasicMaterial map={texture} toneMapped={false} side={THREE.DoubleSide} />
+            }
+          >
+            <FracturePolaroidMaterial />
+          </Suspense>
+        ) : (
+          <meshBasicMaterial
+            key={blueprint ? "blueprint" : "photo"}
+            name={blueprint ? BLUEPRINT_ART_MATERIAL : ""}
+            map={texture}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        )}
       </mesh>
       <mesh ref={screenRef} visible={false} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[POLAROID_CARD_WIDTH, POLAROID_CARD_HEIGHT]} />
