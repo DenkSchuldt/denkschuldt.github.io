@@ -2,7 +2,10 @@
 
 import { useLayoutEffect, useRef } from "react";
 
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+
+import { useActiveReality, useRealityFracture } from "../reality";
 
 const ZZ_LEAF_DARK_MATERIAL = new THREE.MeshStandardMaterial({
   color: "#334f36",
@@ -71,6 +74,10 @@ export function Plant({
   position: [number, number, number];
   rotationY: number;
 }) {
+  const abyss = useActiveReality(({ id }) => id === "abyss");
+  const fracture = useRealityFracture();
+  const foliage = useRef<THREE.Group>(null);
+  const motionReduced = useRef(false);
   const stemsRef = useRef<THREE.InstancedMesh>(null);
   const darkLeavesRef = useRef<THREE.InstancedMesh>(null);
   const lightLeavesRef = useRef<THREE.InstancedMesh>(null);
@@ -131,6 +138,25 @@ export function Plant({
       mesh.computeBoundingSphere();
     });
   }, []);
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      motionReduced.current = media.matches;
+      if (media.matches) foliage.current?.rotation.set(0, 0, 0);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useFrame(() => {
+    if (!foliage.current || !abyss || fracture || motionReduced.current) return;
+    const time = performance.now() / 1000;
+    foliage.current.rotation.z = Math.sin(time * 0.55) * 0.065;
+    foliage.current.rotation.x = Math.cos(time * 0.43) * 0.035;
+  });
+  useLayoutEffect(() => {
+    if (!abyss || fracture) foliage.current?.rotation.set(0, 0, 0);
+  }, [abyss, fracture]);
   return (
     <group position={position} rotation-y={THREE.MathUtils.degToRad(rotationY)} dispose={null}>
       <mesh geometry={ZZ_POT_GEOMETRY} castShadow receiveShadow>
@@ -140,21 +166,23 @@ export function Plant({
         <circleGeometry args={[0.205, 16]} />
         <primitive object={ZZ_SOIL_MATERIAL} attach="material" />
       </mesh>
-      <instancedMesh
-        ref={stemsRef}
-        args={[ZZ_STEM_GEOMETRY, ZZ_LEAF_DARK_MATERIAL, 10]}
-        castShadow
-      />
-      <instancedMesh
-        ref={darkLeavesRef}
-        args={[ZZ_LEAF_GEOMETRY, ZZ_LEAF_DARK_MATERIAL, 20]}
-        castShadow
-      />
-      <instancedMesh
-        ref={lightLeavesRef}
-        args={[ZZ_LEAF_GEOMETRY, ZZ_LEAF_LIGHT_MATERIAL, 20]}
-        castShadow
-      />
+      <group ref={foliage}>
+        <instancedMesh
+          ref={stemsRef}
+          args={[ZZ_STEM_GEOMETRY, ZZ_LEAF_DARK_MATERIAL, 10]}
+          castShadow
+        />
+        <instancedMesh
+          ref={darkLeavesRef}
+          args={[ZZ_LEAF_GEOMETRY, ZZ_LEAF_DARK_MATERIAL, 20]}
+          castShadow
+        />
+        <instancedMesh
+          ref={lightLeavesRef}
+          args={[ZZ_LEAF_GEOMETRY, ZZ_LEAF_LIGHT_MATERIAL, 20]}
+          castShadow
+        />
+      </group>
     </group>
   );
 }

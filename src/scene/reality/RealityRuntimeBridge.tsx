@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import { useRenderingQuality } from "../rendering/quality/QualityProvider";
 import { useRenderDemand } from "../runtime/render-scheduler";
+import { createAbyssMaterialPass } from "./abyssMaterials";
 import { createAnimeMaterialPass } from "./animeMaterials";
 import { createFractureMaterialPass } from "./fractureMaterials";
 import { REALITY_INVARIANT_MATERIAL } from "./realitySurface";
@@ -19,6 +20,7 @@ const FIELD_SATURATION = 0.72;
 const FIELD_LIGHTNESS = 0.42;
 const BLUEPRINT_FIELD = new THREE.Color().setHSL(FIELD_HUE, FIELD_SATURATION, FIELD_LIGHTNESS);
 const ANIME_FIELD = new THREE.Color("#322747");
+const ABYSS_FIELD = new THREE.Color("#063b42");
 const GRAYSCALE_FIELD = new THREE.Color("#242424");
 const TECHNICAL_LIGHT = "#ebeced";
 const MAPPED_SURFACE_TONE = new THREE.Color().setHSL(FIELD_HUE, 0.35, 0.1);
@@ -160,6 +162,7 @@ function applyBlueprintPass(
   if (toBlueprint) field = BLUEPRINT_FIELD;
   if (reality === "anime") field = ANIME_FIELD;
   if (reality === "grayscale") field = GRAYSCALE_FIELD;
+  if (reality === "abyss") field = ABYSS_FIELD;
   if (scene.background instanceof THREE.Color) addColor(scene.background, field);
   if (scene.fog) addColor(scene.fog.color, field);
   edgeLineCache.forEach((line) => {
@@ -213,6 +216,32 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
     );
   }, [realityId, scene, renderDemand]);
 
+  const abyssPass = useRef<ReturnType<typeof createAbyssMaterialPass> | null>(null);
+  useLayoutEffect(() => {
+    if (realityId !== "abyss") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pass = createAbyssMaterialPass(reduced);
+    abyssPass.current = pass;
+    pass.sync(scene);
+    const release = reduced
+      ? () => undefined
+      : renderDemand.acquireContinuous({
+          reason: "reality-transition",
+          cadence: smartTv ? "15fps" : "30fps",
+          priority: 1,
+        });
+    renderDemand.invalidate("reality-transition");
+    return () => {
+      release();
+      pass.dispose();
+      abyssPass.current = null;
+      renderDemand.invalidate("reality-transition");
+    };
+  }, [realityId, renderDemand, scene, smartTv]);
+  useLayoutEffect(() => {
+    if (abyssPass.current?.sync(scene)) renderDemand.invalidate("reality-transition");
+  }, [realityId, revision, renderDemand, scene]);
+
   const fracturePass = useRef<ReturnType<typeof createFractureMaterialPass> | null>(null);
   useLayoutEffect(() => {
     if (!fracture) return;
@@ -248,6 +277,7 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
   }, [renderDemand, revision, scene]);
 
   useFrame(() => {
+    abyssPass.current?.tick(performance.now() / 1000);
     if (fracture) fracturePass.current?.tick((performance.now() - fracture.startedAt) / 1000);
     const transition = transitionRef.current;
     if (!transition) return;

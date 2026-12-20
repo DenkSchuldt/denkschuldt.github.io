@@ -20,7 +20,16 @@ const BLUEPRINT_WALL_IMAGES = WALL_POSTERS.map((name) =>
   withSceneBasePath(`/realities/blueprint/wall-${name}.webp`),
 );
 
-const FRACTURE_WALL_IMAGES = [...WALL_IMAGES, ...ANIME_WALL_IMAGES, ...BLUEPRINT_WALL_IMAGES];
+const ABYSS_WALL_IMAGES = WALL_POSTERS.map((name) =>
+  withSceneBasePath(`/realities/abyss/wall-${name}.webp`),
+);
+
+const FRACTURE_WALL_IMAGES = [
+  ...WALL_IMAGES,
+  ...ANIME_WALL_IMAGES,
+  ...BLUEPRINT_WALL_IMAGES,
+  ...ABYSS_WALL_IMAGES,
+];
 
 const FRAME_POSITIONS: Record<"row" | "grid", readonly [number, number][]> = {
   row: [
@@ -45,11 +54,13 @@ const PICTURE_LIGHT_POSITION: Record<"row" | "grid", [number, number, number]> =
 function PosterImages({ positions }: { positions: readonly [number, number][] }) {
   const reality = useActiveReality(({ id }) => id);
   const blueprint = reality === "blueprint";
-  const images = blueprint
-    ? BLUEPRINT_WALL_IMAGES
-    : reality === "anime"
-      ? ANIME_WALL_IMAGES
-      : WALL_IMAGES;
+  const images =
+    {
+      blueprint: BLUEPRINT_WALL_IMAGES,
+      anime: ANIME_WALL_IMAGES,
+      abyss: ABYSS_WALL_IMAGES,
+    }[reality as "blueprint" | "anime" | "abyss"] ?? WALL_IMAGES;
+  const abyss = reality === "abyss";
   const textures = useTexture(images);
   textures.forEach((texture) => {
     const { width, height } = texture.image as HTMLImageElement;
@@ -69,7 +80,7 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
       {positions.map(([x, y], i) => (
         <mesh key={WALL_POSTERS[i]} position={[x, y, 0.035]}>
           <planeGeometry args={[1.18, 0.67]} />
-          {blueprint ? (
+          {blueprint || abyss ? (
             <meshBasicMaterial name={BLUEPRINT_ART_MATERIAL} map={textures[i]} toneMapped={false} />
           ) : (
             <meshStandardMaterial map={textures[i]} roughness={0.82} toneMapped />
@@ -93,7 +104,11 @@ function FracturePosterImages({ positions }: { positions: readonly [number, numb
         map={textures[i]}
         roughness={0.82}
         userData={{
-          fractureArtwork: { anime: textures[i + count], blueprint: textures[i + 2 * count] },
+          fractureArtwork: {
+            anime: textures[i + count],
+            blueprint: textures[i + 2 * count],
+            abyss: textures[i + 3 * count],
+          },
         }}
       />
     </mesh>

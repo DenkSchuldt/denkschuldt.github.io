@@ -22,10 +22,12 @@ export const FRACTURE_PORTRAITS = {
   phone: {
     anime: "/realities/anime/pinscher-wallpaper.webp",
     blueprint: "/realities/blueprint/pinscher.webp",
+    abyss: "/realities/abyss/pinscher.webp",
   },
   about: {
     anime: "/realities/anime/about-photo.webp",
     blueprint: "/realities/blueprint/about.webp",
+    abyss: "/realities/abyss/about.webp",
   },
 } as const;
 
@@ -44,6 +46,12 @@ export const REALITIES: readonly Reality[] = [
     aboutPhoto: FRACTURE_PORTRAITS.about.anime,
   },
   { id: "grayscale", label: "Grayscale" },
+  {
+    id: "abyss",
+    label: "Abyss",
+    phoneWallpaper: FRACTURE_PORTRAITS.phone.abyss,
+    aboutPhoto: FRACTURE_PORTRAITS.about.abyss,
+  },
 ];
 
 const REALITY_STORAGE_KEY = "denkos-reality";

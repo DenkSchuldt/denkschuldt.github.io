@@ -329,14 +329,15 @@ function Phone({
   screenRef?: MutableRefObject<THREE.Mesh | null>;
 }) {
   const fracture = useRealityFracture();
+  const abyss = useActiveReality(({ id }) => id === "abyss");
   const frameMaterial = useReflectedMaterial(IPHONE_FRAME_MATERIAL);
   const glassMaterial = useReflectedMaterial(IPHONE_GLASS_MATERIAL);
   const idleScreenMaterial = useReflectedMaterial(IPHONE_IDLE_SCREEN_MATERIAL);
   useFeatureSettleLease("phone-feature", active, "phone-screen");
   const workingSet = useDestinationWorkingSet("phone");
   const screenResident = isResourceResidentState(workingSet.state);
-  const screenMaterial = fracture ? IPHONE_FRACTURE_SCREEN_MATERIAL : idleScreenMaterial;
-  const screenGlass = fracture ? IPHONE_FRACTURE_SCREEN_MATERIAL : glassMaterial;
+  const screenMaterial = fracture || abyss ? IPHONE_FRACTURE_SCREEN_MATERIAL : idleScreenMaterial;
+  const screenGlass = fracture || abyss ? IPHONE_FRACTURE_SCREEN_MATERIAL : glassMaterial;
   return (
     <group
       position={PHONE_LAYOUT.localPosition}
@@ -420,11 +421,12 @@ const FRACTURE_POLAROID_MAPS = [
   "/me-polaroid.jpg",
   FRACTURE_PORTRAITS.about.anime,
   FRACTURE_PORTRAITS.about.blueprint,
+  FRACTURE_PORTRAITS.about.abyss,
 ].map(withSceneBasePath);
 
 function FracturePolaroidMaterial() {
-  const [base, anime, blueprint] = useTexture(FRACTURE_POLAROID_MAPS);
-  for (const texture of [base, anime, blueprint]) {
+  const [base, anime, blueprint, abyss] = useTexture(FRACTURE_POLAROID_MAPS);
+  for (const texture of [base, anime, blueprint, abyss]) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
   }
@@ -432,7 +434,7 @@ function FracturePolaroidMaterial() {
   return (
     <meshBasicMaterial
       map={base}
-      userData={{ fractureArtwork: { anime, blueprint, frames: PORTRAIT_FRAMES.about } }}
+      userData={{ fractureArtwork: { anime, blueprint, abyss, frames: PORTRAIT_FRAMES.about } }}
       toneMapped={false}
       side={THREE.DoubleSide}
     />

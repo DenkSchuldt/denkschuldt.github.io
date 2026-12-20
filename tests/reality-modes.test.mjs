@@ -137,3 +137,60 @@ test("fracture registers portrait artwork without changing generic poster UVs", 
   pass.dispose();
   for (const resource of [geometry, anime, blueprint, portrait, poster]) resource.dispose();
 });
+
+test("Abyss caustics animate only eligible surfaces and restore original shaders", async () => {
+  const { createAbyssMaterialPass } = await import("../src/scene/reality/abyssMaterials.ts");
+  const root = new Scene();
+  const geometry = new BoxGeometry();
+  const surface = new MeshStandardMaterial();
+  const screen = new MeshBasicMaterial({ name: REALITY_INVARIANT_MATERIAL, color: 0 });
+  const original = surface.onBeforeCompile;
+  const screenCompile = screen.onBeforeCompile;
+  root.add(new Mesh(geometry, surface), new Mesh(geometry, screen));
+  const pass = createAbyssMaterialPass(false);
+  assert.equal(pass.sync(root), true);
+  assert.equal(pass.sync(root), false);
+  assert.equal(screen.onBeforeCompile, screenCompile);
+  const shader = {
+    uniforms: {},
+    vertexShader: "#include <project_vertex>",
+    fragmentShader: "#include <tonemapping_fragment>",
+  };
+  surface.onBeforeCompile(shader, null);
+  pass.tick(8);
+  assert.equal(shader.uniforms.abyssTime.value, 8);
+  assert.match(shader.fragmentShader, /caustic/);
+  pass.dispose();
+  assert.equal(surface.onBeforeCompile, original);
+  const staticPass = createAbyssMaterialPass(true);
+  staticPass.sync(root);
+  surface.onBeforeCompile(shader, null);
+  staticPass.tick(8);
+  assert.equal(shader.uniforms.abyssTime.value, 0);
+  staticPass.dispose();
+  for (const resource of [geometry, surface, screen]) resource.dispose();
+});
+
+test("Fracture incorporates the fifth reality and preserves portrait registration", () => {
+  const geometry = new BoxGeometry();
+  const basic = new MeshBasicMaterial();
+  const anime = new Texture();
+  const blueprint = new Texture();
+  const abyss = new Texture();
+  basic.userData.fractureArtwork = { anime, blueprint, abyss, frames: PORTRAIT_FRAMES.phone };
+  const root = new Scene();
+  root.add(new Mesh(geometry, basic));
+  const pass = createFractureMaterialPass(false);
+  pass.sync(root);
+  const shader = {
+    uniforms: {},
+    vertexShader: "#include <project_vertex>",
+    fragmentShader: "#include <tonemapping_fragment>",
+  };
+  basic.onBeforeCompile(shader, null);
+  assert.equal(shader.uniforms.fractureAbyss.value, abyss);
+  assert.deepEqual(shader.uniforms.fractureAbyssFrame.value, PORTRAIT_FRAMES.phone.abyss);
+  assert.match(shader.fragmentShader, /#define FRACTURE_ABYSS/);
+  pass.dispose();
+  for (const resource of [geometry, basic, anime, blueprint, abyss]) resource.dispose();
+});

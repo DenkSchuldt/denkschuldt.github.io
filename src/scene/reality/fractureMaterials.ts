@@ -14,6 +14,7 @@ import type { PortraitFrames } from "./portraitRegistration";
 export interface FractureArtwork {
   anime: Texture;
   blueprint: Texture;
+  abyss?: Texture;
   frames?: PortraitFrames;
 }
 
@@ -102,8 +103,22 @@ const FRAGMENT = /* glsl */ `
     painted = texture2D(fractureAnime, vFractureUv).rgb * (.72 + luma * .28);
     plan = texture2D(fractureBlueprint, vFractureUv).rgb * .92;
   #endif
+  float abyssWeight = smoothstep(.46, .84, fractureNoise(field * 1.35 - drift + vec2(5.7, phase * .16))) * .84;
+  vec3 abyss = base * vec3(.43, .83, .85) + vec3(.014, .067, .075);
+  abyss += vec3(.02, .17, .13) * pow(max(0., 1. - abs(ink - tide) * 7.), 3.);
+  #ifdef FRACTURE_ABYSS
+    #ifdef FRACTURE_PORTRAIT
+      vec2 abyssUv = (portrait - fractureAbyssFrame.zw) / fractureAbyssFrame.xy;
+      abyss = texture2D(fractureAbyss, vec2(abyssUv.x, 1. - abyssUv.y)).rgb;
+      abyssWeight = (1. - smoothstep(.32, 1., length(
+        (portrait - vec2(.55, .1) - vec2(sin(phase * .21), sin(phase * .39)) * .12) / vec2(.48, .33)) + edge)) * .92;
+    #else
+      abyss = texture2D(fractureAbyss, vFractureUv).rgb;
+    #endif
+  #endif
   vec3 fused = mix(base, painted, paintedWeight);
   fused = mix(fused, plan, planWeight * (1. - paintedWeight * .26));
+  fused = mix(fused, abyss, abyssWeight * (1. - planWeight * .2));
   float fusedLuma = dot(fused, vec3(.2126, .7152, .0722));
   #ifdef FRACTURE_PORTRAIT
     fused = mix(fused, vec3(luma), grayWeight);
@@ -146,7 +161,8 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
         const art = material.userData.fractureArtwork as FractureArtwork | undefined;
         const artVarying = art ? "#define FRACTURE_ART\nvarying vec2 vFractureUv;\n" : "";
         const portrait = art?.frames ? "#define FRACTURE_PORTRAIT\n" : "";
-        const varying = `${artVarying}${portrait}varying vec3 vFractureWorld;\n`;
+        const abyss = art?.abyss ? "#define FRACTURE_ABYSS\n" : "";
+        const varying = `${artVarying}${portrait}${abyss}varying vec3 vFractureWorld;\n`;
         material.onBeforeCompile = function (shader, renderer) {
           original.call(this, shader, renderer);
           shader.uniforms.fractureTime = clock;
@@ -154,9 +170,11 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
           if (art) {
             shader.uniforms.fractureAnime = { value: art.anime };
             shader.uniforms.fractureBlueprint = { value: art.blueprint };
+            if (art.abyss) shader.uniforms.fractureAbyss = { value: art.abyss };
             if (art.frames) {
               shader.uniforms.fractureAnimeFrame = { value: art.frames.anime };
               shader.uniforms.fractureBlueprintFrame = { value: art.frames.blueprint };
+              if (art.abyss) shader.uniforms.fractureAbyssFrame = { value: art.frames.abyss };
             }
           }
           shader.vertexShader =
@@ -170,6 +188,8 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
             "uniform float fractureTime, fractureMotion;\n" +
             (art ? "uniform sampler2D fractureAnime, fractureBlueprint;\n" : "") +
             (art?.frames ? "uniform vec4 fractureAnimeFrame, fractureBlueprintFrame;\n" : "") +
+            (art?.abyss ? "uniform sampler2D fractureAbyss;\n" : "") +
+            (art?.abyss && art.frames ? "uniform vec4 fractureAbyssFrame;\n" : "") +
             NOISE +
             shader.fragmentShader.replace(
               "#include <tonemapping_fragment>",
@@ -177,7 +197,7 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
             );
         };
         material.customProgramCacheKey = () =>
-          `${key}:fracture:${art?.frames ? "portrait" : Number(Boolean(art))}`;
+          `${key}:fracture:${art?.frames ? "portrait" : Number(Boolean(art))}${art?.abyss ? ":abyss" : ""}`;
         material.needsUpdate = true;
         changed = true;
         patched.set(material, () => {

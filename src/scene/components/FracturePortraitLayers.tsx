@@ -9,12 +9,12 @@ export function FracturePortraitLayers({
   subject: keyof typeof FRACTURE_PORTRAITS;
   base: string;
 }) {
-  const { anime, blueprint } = FRACTURE_PORTRAITS[subject];
+  const { anime, blueprint, abyss } = FRACTURE_PORTRAITS[subject];
 
   return (
     <span className={`fracture-portrait fracture-portrait-${subject}`} aria-hidden="true">
-      {(["anime", "blueprint", "gray"] as const).map((reality) => {
-        const image = reality === "gray" ? base : { anime, blueprint }[reality];
+      {(["anime", "blueprint", "abyss", "gray"] as const).map((reality) => {
+        const image = reality === "gray" ? base : { anime, blueprint, abyss }[reality];
         const frame = reality === "gray" ? null : PORTRAIT_FRAMES[subject][reality];
         const transform = frame
           ? `translate(${frame[2] * 100}%, ${frame[3] * 100}%) scale(${frame[0]}, ${frame[1]})`
