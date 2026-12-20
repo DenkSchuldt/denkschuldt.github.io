@@ -7,6 +7,8 @@ import type {
   Texture,
 } from "three";
 
+import { REALITY_INVARIANT_MATERIAL } from "./realitySurface.ts";
+
 import type { PortraitFrames } from "./portraitRegistration";
 
 export interface FractureArtwork {
@@ -48,7 +50,7 @@ const NOISE = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   vec3 p = vFractureWorld;
   float age = max(0., fractureTime - .24);
-  float phase = age * fractureMotion;
+  float phase = age * fractureMotion * 2.8;
   vec2 field = p.xz + vec2(p.y * .72, p.y * 1.13);
   #ifdef FRACTURE_ART
     field = vFractureUv * vec2(3.45, 4.28) + field * .34;
@@ -82,15 +84,18 @@ const FRAGMENT = /* glsl */ `
 
   #ifdef FRACTURE_PORTRAIT
     vec2 portrait = vec2(vFractureUv.x, 1. - vFractureUv.y);
-    float edge = (grain - .5) * .12;
+    float edge = (grain - .5) * .22;
+    vec2 paintedDrift = vec2(sin(phase * .36), sin(phase * .23)) * vec2(.14, .11);
+    vec2 planDrift = vec2(sin(phase * .29), sin(phase * .43)) * vec2(.13, .14);
+    vec2 grayDrift = vec2(sin(phase * .25), sin(phase * .32)) * vec2(.12, .13);
     vec2 animeUv = (portrait - fractureAnimeFrame.zw) / fractureAnimeFrame.xy;
     vec2 blueprintUv = (portrait - fractureBlueprintFrame.zw) / fractureBlueprintFrame.xy;
     paintedWeight = 1. - smoothstep(.44, 1., length(
-      (portrait - vec2(.93, .42)) / vec2(.49, .55)) + edge);
+      (portrait - vec2(.93, .42) - paintedDrift) / vec2(.49, .55)) + edge);
     planWeight = 1. - smoothstep(.42, 1., length(
-      (portrait - vec2(.21, .79)) / vec2(.56, .43)) + edge);
+      (portrait - vec2(.21, .79) - planDrift) / vec2(.56, .43)) + edge);
     grayWeight = 1. - smoothstep(.35, 1., length(
-      (portrait - vec2(.09, .14)) / vec2(.34, .36)) - edge);
+      (portrait - vec2(.09, .14) - grayDrift) / vec2(.34, .36)) - edge);
     painted = texture2D(fractureAnime, vec2(animeUv.x, 1. - animeUv.y)).rgb;
     plan = texture2D(fractureBlueprint, vec2(blueprintUv.x, 1. - blueprintUv.y)).rgb;
   #elif defined(FRACTURE_ART)
@@ -112,6 +117,7 @@ const FRAGMENT = /* glsl */ `
 
 function supportsFracture(material: Material) {
   return (
+    material.name !== REALITY_INVARIANT_MATERIAL &&
     !material.transparent &&
     ((material as MeshBasicMaterial).isMeshBasicMaterial === true ||
       (material as MeshStandardMaterial).isMeshStandardMaterial === true)

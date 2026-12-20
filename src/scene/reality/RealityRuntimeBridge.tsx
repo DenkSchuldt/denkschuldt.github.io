@@ -9,6 +9,7 @@ import { useRenderingQuality } from "../rendering/quality/QualityProvider";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import { createAnimeMaterialPass } from "./animeMaterials";
 import { createFractureMaterialPass } from "./fractureMaterials";
+import { REALITY_INVARIANT_MATERIAL } from "./realitySurface";
 import { BLUEPRINT_ART_MATERIAL, useActiveReality, useRealityFracture } from "./RealityProvider";
 
 import type { Reality } from "./RealityProvider";
@@ -98,7 +99,7 @@ function applyBlueprintPass(
     if (!mesh.isMesh) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     materials.forEach((material) => {
-      if (material.name === BLUEPRINT_ART_MATERIAL) return;
+      if ([BLUEPRINT_ART_MATERIAL, REALITY_INVARIANT_MATERIAL].includes(material.name)) return;
       const colored = material as ColoredMaterial;
       if (!colored.color) return;
       const hasPhotoMap = Boolean(colored.map);
@@ -163,7 +164,9 @@ function applyBlueprintPass(
   if (scene.fog) addColor(scene.fog.color, field);
   edgeLineCache.forEach((line) => {
     const material = (line.parent as THREE.Mesh | null)?.material;
-    const isArtwork = !Array.isArray(material) && material?.name === BLUEPRINT_ART_MATERIAL;
+    const isArtwork =
+      !Array.isArray(material) &&
+      [BLUEPRINT_ART_MATERIAL, REALITY_INVARIANT_MATERIAL].includes(material?.name ?? "");
     line.visible = toBlueprint && !isArtwork;
   });
   return entries;

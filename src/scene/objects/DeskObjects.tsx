@@ -14,6 +14,7 @@ import {
   useRealityFracture,
 } from "../reality";
 import { PORTRAIT_FRAMES } from "../reality/portraitRegistration";
+import { REALITY_INVARIANT_MATERIAL } from "../reality/realitySurface";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import {
@@ -66,6 +67,11 @@ const IPHONE_BACK_MATERIAL = new THREE.MeshStandardMaterial({
 });
 // Keep the idle screen template independent of the shared back during reality transitions.
 const IPHONE_IDLE_SCREEN_MATERIAL = IPHONE_BACK_MATERIAL.clone();
+const IPHONE_FRACTURE_SCREEN_MATERIAL = new THREE.MeshBasicMaterial({
+  name: REALITY_INVARIANT_MATERIAL,
+  color: "#000000",
+  toneMapped: false,
+});
 const IPHONE_GLASS_MATERIAL = new THREE.MeshStandardMaterial({
   color: "#010203",
   roughness: 0.16,
@@ -301,7 +307,7 @@ function PhoneScreen({
   material,
 }: {
   screenRef?: MutableRefObject<THREE.Mesh | null>;
-  material: THREE.MeshStandardMaterial;
+  material: THREE.Material;
 }) {
   return (
     <mesh
@@ -322,12 +328,15 @@ function Phone({
   active: boolean;
   screenRef?: MutableRefObject<THREE.Mesh | null>;
 }) {
+  const fracture = useRealityFracture();
   const frameMaterial = useReflectedMaterial(IPHONE_FRAME_MATERIAL);
   const glassMaterial = useReflectedMaterial(IPHONE_GLASS_MATERIAL);
   const idleScreenMaterial = useReflectedMaterial(IPHONE_IDLE_SCREEN_MATERIAL);
   useFeatureSettleLease("phone-feature", active, "phone-screen");
   const workingSet = useDestinationWorkingSet("phone");
   const screenResident = isResourceResidentState(workingSet.state);
+  const screenMaterial = fracture ? IPHONE_FRACTURE_SCREEN_MATERIAL : idleScreenMaterial;
+  const screenGlass = fracture ? IPHONE_FRACTURE_SCREEN_MATERIAL : glassMaterial;
   return (
     <group
       position={PHONE_LAYOUT.localPosition}
@@ -338,12 +347,12 @@ function Phone({
         <primitive object={frameMaterial} attach="material" />
       </mesh>
       <mesh geometry={IPHONE_SCREEN_GEOMETRY} position={[0, 0.0175, 0]}>
-        <primitive object={idleScreenMaterial} attach="material" />
+        <primitive object={screenMaterial} attach="material" />
       </mesh>
       <mesh geometry={IPHONE_DYNAMIC_ISLAND_GEOMETRY} position={[0, 0.0185, -0.255]}>
-        <primitive object={glassMaterial} attach="material" />
+        <primitive object={screenGlass} attach="material" />
       </mesh>
-      {screenResident && <PhoneScreen screenRef={screenRef} material={glassMaterial} />}
+      {screenResident && <PhoneScreen screenRef={screenRef} material={screenGlass} />}
       <mesh geometry={IPHONE_BACK_GEOMETRY} position={[0, -0.0172, 0]}>
         <primitive object={IPHONE_BACK_MATERIAL} attach="material" />
       </mesh>

@@ -6,6 +6,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene, Text
 import { createAnimeMaterialPass } from "../src/scene/reality/animeMaterials.ts";
 import { createFractureMaterialPass } from "../src/scene/reality/fractureMaterials.ts";
 import { PORTRAIT_FRAMES } from "../src/scene/reality/portraitRegistration.ts";
+import { REALITY_INVARIANT_MATERIAL } from "../src/scene/reality/realitySurface.ts";
 
 test("Anime styles shared surfaces once and leaves unlit screens untouched", () => {
   const geometry = new BoxGeometry();
@@ -52,10 +53,12 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   const geometry = new BoxGeometry();
   const surface = new MeshStandardMaterial();
   const overlay = new MeshBasicMaterial({ transparent: true });
+  const inactiveScreen = new MeshBasicMaterial({ name: REALITY_INVARIANT_MATERIAL, color: 0 });
+  const screenCompile = inactiveScreen.onBeforeCompile;
   const original = surface.onBeforeCompile;
   const overlayCompile = overlay.onBeforeCompile;
   const root = new Scene();
-  root.add(new Mesh(geometry, [surface, overlay]));
+  root.add(new Mesh(geometry, [surface, overlay]), new Mesh(geometry, inactiveScreen));
   const pass = createFractureMaterialPass(false);
 
   assert.equal(pass.sync(root), true);
@@ -63,6 +66,7 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   assert.equal(pass.sync(root), false);
   assert.equal(surface.onBeforeCompile, compiled);
   assert.equal(overlay.onBeforeCompile, overlayCompile);
+  assert.equal(inactiveScreen.onBeforeCompile, screenCompile);
   assert.match(surface.customProgramCacheKey(), /:fracture:0$/);
 
   const shader = {
@@ -94,6 +98,7 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   geometry.dispose();
   surface.dispose();
   overlay.dispose();
+  inactiveScreen.dispose();
 });
 
 test("fracture registers portrait artwork without changing generic poster UVs", () => {
@@ -125,6 +130,8 @@ test("fracture registers portrait artwork without changing generic poster UVs", 
   );
   assert.match(portraitShader.fragmentShader, /#define FRACTURE_PORTRAIT/);
   assert.doesNotMatch(posterShader.fragmentShader, /#define FRACTURE_PORTRAIT/);
+  assert.match(portraitShader.fragmentShader, /portrait - vec2\(\.93, \.42\) - paintedDrift/);
+  assert.match(portraitShader.fragmentShader, /phase = age \* fractureMotion/);
   assert.match(portrait.customProgramCacheKey(), /fracture:portrait$/);
   assert.match(poster.customProgramCacheKey(), /fracture:1$/);
   pass.dispose();
