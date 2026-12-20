@@ -139,6 +139,9 @@
   .certificate-gallery-image {
     max-height: 57svh;
   }
+  .certificate-gallery-content .certificate-gallery-figure {
+    --certificate-image-height-limit: 57svh;
+  }
   .certificate-gallery-caption {
     margin-top: 13px;
   }

@@ -45,9 +45,9 @@ export function Lighting({
     fillArgs[2] = fill * 1.6;
   }
   if (anime) {
-    fillArgs[0] = "#d9d7ff";
-    fillArgs[1] = "#655078";
-    fillArgs[2] = fill * 1.15;
+    fillArgs[0] = "#f0e6fa";
+    fillArgs[1] = "#8a7181";
+    fillArgs[2] = fill * 1.58;
   }
   if (grayscale) {
     fillArgs[0] = "#e8e8e8";
@@ -63,8 +63,10 @@ export function Lighting({
     keyIntensity = sun * 0.2;
   }
   if (anime) {
-    keyColor = "#ffcb99";
-    deskColor = "#ff98bb";
+    keyColor = "#e0d7fb";
+    keyIntensity = sun * 0.72;
+    deskColor = "#ffd39d";
+    deskIntensity = desk * 0.34;
   }
   if (grayscale) {
     keyColor = "#ffffff";
@@ -93,7 +95,7 @@ export function Lighting({
         shadow-camera-top={6}
         shadow-camera-bottom={-3}
         shadow-bias={-0.00018}
-        shadow-radius={anime ? 1 : resolveSunShadowRadius(profile.shadows.directionalMapSize)}
+        shadow-radius={resolveSunShadowRadius(profile.shadows.directionalMapSize)}
       />
       {fillEnabled && !blueprint && (
         <pointLight

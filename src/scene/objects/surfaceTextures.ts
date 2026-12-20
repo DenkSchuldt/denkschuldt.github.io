@@ -3,6 +3,7 @@
 import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
+import { useActiveReality } from "../reality/RealityProvider";
 import { useRenderingQuality } from "../rendering/quality";
 import { useOwnedTexture } from "../runtime/working-set";
 
@@ -38,21 +39,28 @@ const CONFIGURATIONS = {
   },
 };
 
+const ANIME_WOOD_PATH = "/realities/anime/wood-paint.webp";
+const PAINTED_WOOD_CONFIGURATIONS = {
+  walnut: configureSurface({ name: "walnut", repeat: [0.34, 0.46] }, true),
+  floor: configureSurface({ name: "floor", repeat: [3, 5] }, true),
+};
+
 export function useSurfaceTextures(name: SurfaceTextureOptions["name"]) {
+  const anime = useActiveReality(({ id }) => id === "anime");
   const detailed = useRenderingQuality(
     ({ profile }) => profile.id !== "mobile" && profile.id !== "fallback",
   );
   const map = useOwnedTexture(
-    withSceneBasePath(`/materials/${name}-color.webp`),
+    withSceneBasePath(anime ? ANIME_WOOD_PATH : `/materials/${name}-color.webp`),
     `surface:${name}:color`,
     true,
-    CONFIGURATIONS[name].color,
+    anime ? PAINTED_WOOD_CONFIGURATIONS[name] : CONFIGURATIONS[name].color,
   );
   // Mobile keeps the same grain and scale, without extra roughness/bump sampling or downloads.
   const surface = useOwnedTexture(
     withSceneBasePath(`/materials/${name}-surface.webp`),
     `surface:${name}:detail`,
-    detailed,
+    detailed && !anime,
     CONFIGURATIONS[name].surface,
   );
   return { map, surface };

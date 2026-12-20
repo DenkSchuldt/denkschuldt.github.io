@@ -36,12 +36,12 @@ export function MaterialReflectionsProvider({
 }) {
   const gl = useThree((state) => state.gl);
   const profile = useRenderingQuality((state) => state.profile.id);
-  const blueprint = useActiveReality((reality) => reality.id === "blueprint");
+  const matteReality = useActiveReality(({ id }) => id === "blueprint" || id === "anime");
   const workingSet = useWorkingSetStore();
   const demand = useRenderDemand("material-reflections");
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   const [contextVersion, setContextVersion] = useState(0);
-  const active = materialReflectionsEnabled(profile, blueprint, enabled);
+  const active = materialReflectionsEnabled(profile, matteReality, enabled);
   const value = useMemo(
     () =>
       active && texture
