@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 
 import { PUBLIC_LINKS } from "../../content/links";
 import { withSceneBasePath } from "../camera/sceneRoutes";
-import { useActiveReality } from "../reality";
+import { useActiveReality, useRealityFracture } from "../reality";
+import { FracturePortraitLayers } from "./FracturePortraitLayers";
 
 interface Props {
   open: boolean;
@@ -12,7 +13,9 @@ interface Props {
 }
 
 export function PhotoLightbox({ open, onClose }: Props) {
-  const photo = useActiveReality(({ aboutPhoto }) => withSceneBasePath(aboutPhoto ?? "/me.jpeg"));
+  const fracture = useRealityFracture();
+  const activePhoto = useActiveReality(({ aboutPhoto }) => aboutPhoto ?? "/me.jpeg");
+  const photo = withSceneBasePath(fracture ? "/me.jpeg" : activePhoto);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function PhotoLightbox({ open, onClose }: Props) {
               href={photo}
               target="_blank"
               rel="noopener noreferrer"
-              className="certificate-gallery-image-link"
+              className="certificate-gallery-image-link photo-lightbox-artwork"
               aria-label="Open photo in a new tab"
             >
               <img
@@ -78,6 +81,7 @@ export function PhotoLightbox({ open, onClose }: Props) {
                 loading="eager"
                 decoding="async"
               />
+              {fracture && <FracturePortraitLayers subject="about" base="/me.jpeg" />}
             </a>
             <figcaption className="certificate-gallery-caption">
               <h2>Pinscher and me</h2>

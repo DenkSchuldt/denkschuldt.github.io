@@ -7,6 +7,7 @@ import { withSceneBasePath } from "../camera/sceneRoutes";
 import { solveHomography } from "../homography";
 import { REALITIES } from "../reality/RealityProvider";
 import { useRealityHold } from "./useRealityHold";
+import { FracturePortraitLayers } from "./FracturePortraitLayers";
 import { useWorkingSetStore } from "../runtime/working-set";
 
 import type { ScreenProjectionRef } from "../screenProjection";
@@ -269,9 +270,10 @@ export function PhoneOverlay({
 
   if (!present) return null;
 
-  const wallpaperStyle = activeReality.phoneWallpaper
-    ? { "--denkos-wallpaper": `url("${withSceneBasePath(activeReality.phoneWallpaper)}")` }
-    : undefined;
+  const wallpaperStyle =
+    !hold.fracture && activeReality.phoneWallpaper
+      ? { "--denkos-wallpaper": `url("${withSceneBasePath(activeReality.phoneWallpaper)}")` }
+      : undefined;
   const poetrySecondary = latestPoem ? `“${latestPoem.title}”` : null;
 
   return (
@@ -290,6 +292,9 @@ export function PhoneOverlay({
           visibility: "hidden",
         }}
       >
+        {hold.fracture && (
+          <FracturePortraitLayers subject="phone" base="/phone/pinscher-wallpaper.jpeg" />
+        )}
         <header className="denkos-lockscreen-header">
           <p className="denkos-lockscreen-time">{time}</p>
           <p className="denkos-lockscreen-date">{date}</p>
