@@ -1,6 +1,7 @@
 import { ActiveFrameSamples } from "../src/scene/rendering/quality/frameSamples.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isSmartTvAgent } from "../src/scene/rendering/quality/capabilityDetection.ts";
 import {
   createAdaptiveState,
   evaluateAdaptiveDpr,
@@ -12,6 +13,7 @@ import {
 import {
   parseDiagnosticQualityOverrides,
   parseQualityPreference,
+  resolveDrawingBufferDpr,
   resolveFeatureFlags,
   selectInitialQuality,
   preserveAdaptiveSelection,
@@ -96,6 +98,42 @@ test("pixel workload and mobile signals can select lower initial profiles", () =
     }).profileId,
     "mobile",
   );
+});
+
+test("TVs start at the lightweight 3D profile without affecting handhelds", () => {
+  for (const agent of [
+    "Mozilla/5.0 (SMART-TV; Linux; Tizen 10.0) SamsungBrowser/9.0 TV Safari/537.36",
+    "Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/132.0.0.0 Safari/537.36 WebAppManager",
+    "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7292) Silk/127.3.1",
+  ])
+    assert.equal(isSmartTvAgent(agent), true);
+  assert.equal(isSmartTvAgent("Mozilla/5.0 (Android 14; SM-S928B) SamsungBrowser/27.0"), false);
+  assert.equal(isSmartTvAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1"), false);
+
+  const tv = {
+    ...capabilities,
+    viewportWidth: 3840,
+    viewportHeight: 2160,
+    smartTv: true,
+  };
+  const selection = selectInitialQuality({
+    diagnostics: parseDiagnosticQualityOverrides("?perfProfile=ultra"),
+    preference: "ultra",
+    capabilities: tv,
+  });
+  assert.equal(selection.profileId, "fallback");
+  assert.equal(selection.reason, "smart-tv-capability");
+  assert.equal(selection.adaptiveAllowed, false);
+  const profile = RENDERING_QUALITY_PROFILES.fallback;
+  const dpr = resolveDrawingBufferDpr(profile, tv, 2);
+  assert.equal(tv.viewportWidth * dpr, 1280);
+  assert.equal(tv.viewportHeight * dpr, 720);
+  assert.equal(
+    resolveDrawingBufferDpr(profile, { ...tv, viewportWidth: 1280, viewportHeight: 720 }, 2),
+    1,
+  );
+  assert.equal(resolveDrawingBufferDpr(RENDERING_QUALITY_PROFILES.mobile, capabilities, 2), 1.25);
+  assert.equal(resolveFeatureFlags(selection.profileId, diagnostics).screenProjection, true);
 });
 
 test("query switches override profile features", () => {
