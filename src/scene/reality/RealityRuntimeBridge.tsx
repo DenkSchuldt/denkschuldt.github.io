@@ -215,7 +215,6 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
     const pass = createFractureMaterialPass(reduced);
     pass.sync(scene);
     fracturePass.current = pass;
-    let lastScan = performance.now();
 
     const release = reduced
       ? () => undefined
@@ -226,11 +225,8 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
         });
     const scan = window.setInterval(() => {
       if (document.hidden) return;
-      const now = performance.now();
-      if (now - lastScan < 300) return;
-      lastScan = now;
-      pass.sync(scene);
-      if (reduced) renderDemand.invalidate("reality-transition");
+      const changed = pass.sync(scene);
+      if (reduced && changed) renderDemand.invalidate("reality-transition");
     }, 420);
 
     renderDemand.invalidate("reality-transition");
@@ -243,9 +239,7 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
   }, [fracture, renderDemand, scene]);
 
   useLayoutEffect(() => {
-    if (!fracturePass.current) return;
-    fracturePass.current.sync(scene);
-    renderDemand.invalidate("reality-transition");
+    if (fracturePass.current?.sync(scene)) renderDemand.invalidate("reality-transition");
   }, [renderDemand, revision, scene]);
 
   useFrame(() => {

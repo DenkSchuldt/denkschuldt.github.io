@@ -79,6 +79,7 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
 
   function sync(root: Object3D) {
     const present = new Set<Material>();
+    let changed = false;
     root.traverse((object) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
@@ -118,6 +119,7 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
         };
         material.customProgramCacheKey = () => `${key}:fracture:${Number(Boolean(art))}`;
         material.needsUpdate = true;
+        changed = true;
         patched.set(material, () => {
           material.onBeforeCompile = original;
           material.customProgramCacheKey = originalKey;
@@ -130,7 +132,9 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
       if (present.has(material)) continue;
       restore();
       patched.delete(material);
+      changed = true;
     }
+    return changed;
   }
 
   return {
