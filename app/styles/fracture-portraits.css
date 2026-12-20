@@ -30,7 +30,7 @@
 .fracture-portrait-layer {
   mask-repeat: no-repeat;
   mask-size: 108% 110%;
-  animation: fracture-portrait-drift 12s ease-in-out infinite alternate;
+  animation: fracture-portrait-drift 6s ease-in-out infinite alternate;
 }
 
 .fracture-portrait-image {
@@ -46,7 +46,7 @@
     radial-gradient(ellipse 25% 25% at 83% 96%, #000 26%, transparent 88%);
   --fracture-mask-rest: 15% 25%;
   --fracture-mask-shift: 95% 60%;
-  animation-duration: 19s;
+  animation-duration: 7s;
 }
 
 .fracture-portrait-anime {
@@ -55,7 +55,7 @@
     radial-gradient(ellipse 30% 24% at 79% 76%, #000 29%, transparent 92%);
   --fracture-mask-rest: 92% 10%;
   --fracture-mask-shift: 12% 90%;
-  animation-duration: 13s;
+  animation-duration: 5s;
   animation-delay: -2s;
 }
 
@@ -65,16 +65,24 @@
     radial-gradient(ellipse 28% 19% at 5% 50%, #000 30%, transparent 90%);
   --fracture-mask-rest: 11% 76%;
   --fracture-mask-shift: 92% 16%;
-  animation-duration: 17s;
+  animation-duration: 6s;
   animation-delay: -4s;
 }
 
 @keyframes fracture-portrait-drift {
   from {
     mask-position: var(--fracture-mask-rest);
+    mask-size: 108% 110%;
+    opacity: 1;
+  }
+  50% {
+    mask-size: 132% 146%;
+    opacity: 0.76;
   }
   to {
     mask-position: var(--fracture-mask-shift);
+    mask-size: 158% 133%;
+    opacity: 0.94;
   }
 }
 
