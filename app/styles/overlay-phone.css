@@ -35,7 +35,7 @@
   background:
     linear-gradient(180deg, rgba(8, 13, 17, 0.24), rgba(6, 10, 13, 0.54)),
     radial-gradient(120% 70% at 50% -10%, rgba(150, 170, 192, 0.12), transparent 60%),
-    url("/phone/pinscher-wallpaper.jpeg") center center / cover no-repeat;
+    var(--denkos-wallpaper, url("/phone/pinscher-wallpaper.jpeg")) center center / cover no-repeat;
   color: var(--denkos-text);
   font-family: var(--denkos-font);
   transform-origin: 0 0;

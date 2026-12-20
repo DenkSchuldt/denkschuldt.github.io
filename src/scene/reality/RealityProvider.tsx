@@ -12,12 +12,19 @@ import {
 export interface Reality {
   id: string;
   label: string;
+  phoneWallpaper?: string;
+  aboutPhoto?: string;
 }
 
 export const REALITIES: readonly Reality[] = [
   { id: "cinematic", label: "Cinematic" },
   { id: "blueprint", label: "Blueprint" },
-  { id: "anime", label: "Anime" },
+  {
+    id: "anime",
+    label: "Anime",
+    phoneWallpaper: "/realities/anime/pinscher-wallpaper.webp",
+    aboutPhoto: "/realities/anime/about-photo.webp",
+  },
   { id: "grayscale", label: "Grayscale" },
 ];
 

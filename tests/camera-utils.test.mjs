@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+
+import { PerspectiveCamera, Vector3 } from "three";
 import { cinematicEase, applyReducedMotionDuration } from "../src/scene/camera/cameraEasing.ts";
 import { resolveCameraTarget, getViewportKind } from "../src/scene/camera/cameraTargets.ts";
 import {
@@ -99,6 +101,26 @@ test("canvas taps leave collection objects in control", () => {
   assert.equal(allowsCanvasTapNavigation("certificates"), false);
   assert.equal(allowsCanvasTapNavigation("projects"), false);
   assert.equal(allowsCanvasTapNavigation("phone"), false);
+});
+
+test("Wall settles on the full 2-by-2 poster grid on a narrow phone", () => {
+  const aspect = 0.45;
+  const shot = resolveCameraTarget("wall", aspect);
+  const camera = new PerspectiveCamera(shot.fov, aspect, 0.1, 45);
+  camera.position.set(...shot.position);
+  camera.lookAt(...shot.lookAt);
+  camera.updateMatrixWorld();
+
+  const center = new Vector3(3.12, 3, -3.81).project(camera);
+  assert.ok(Math.abs(center.x) < 0.015);
+  assert.ok(Math.abs(center.y) < 0.015);
+  for (const x of [1.76, 4.48]) {
+    for (const y of [2.155, 3.845]) {
+      const corner = new Vector3(x, y, -3.81).project(camera);
+      assert.ok(Math.abs(corner.x) < 0.9);
+      assert.ok(Math.abs(corner.y) < 0.9);
+    }
+  }
 });
 
 test("auto Scenes advance only after their camera has settled", () => {

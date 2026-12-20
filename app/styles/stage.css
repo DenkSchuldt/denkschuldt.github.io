@@ -33,3 +33,10 @@
   background-size: 180px 180px;
   animation: grain 0.45s steps(2) infinite;
 }
+
+.anime-desk-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
