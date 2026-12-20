@@ -6,6 +6,7 @@ export type QualitySelectionReason =
   | "reduced-motion"
   | "high-pixel-workload"
   | "mobile-capability"
+  | "smart-tv-capability"
   | "desktop-capability"
   | "adaptive-performance"
   | "safe-fallback";
@@ -82,6 +83,7 @@ export interface PreliminaryCapabilities {
   hardwareConcurrency: number | null;
   deviceMemoryGb: number | null;
   iosHint: boolean;
+  smartTv?: boolean;
 }
 
 export interface RenderingCapabilitySnapshot extends PreliminaryCapabilities {

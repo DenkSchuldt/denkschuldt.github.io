@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
+import { useRenderingQuality } from "../rendering/quality/QualityProvider";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import { createAnimeMaterialPass } from "./animeMaterials";
 import { createFractureMaterialPass } from "./fractureMaterials";
@@ -172,6 +173,7 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
   const scene = useThree((state) => state.scene);
   const selectedId = useActiveReality((reality) => reality.id);
   const fracture = useRealityFracture();
+  const smartTv = useRenderingQuality(({ preliminary }) => Boolean(preliminary.smartTv));
   const realityId = fracture ? "cinematic" : selectedId;
   const renderDemand = useRenderDemand("reality-runtime");
   const edgeLinesRef = useRef<THREE.LineSegments[]>([]);
@@ -220,7 +222,7 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
       ? () => undefined
       : renderDemand.acquireContinuous({
           reason: "reality-transition",
-          cadence: "30fps",
+          cadence: smartTv ? "15fps" : "30fps",
           priority: 1,
         });
     const scan = window.setInterval(() => {
@@ -236,7 +238,7 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
       pass.dispose();
       fracturePass.current = null;
     };
-  }, [fracture, renderDemand, scene]);
+  }, [fracture, renderDemand, scene, smartTv]);
 
   useLayoutEffect(() => {
     if (fracturePass.current?.sync(scene)) renderDemand.invalidate("reality-transition");

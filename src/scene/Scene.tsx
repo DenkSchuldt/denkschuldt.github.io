@@ -346,7 +346,7 @@ export function Scene({
           />
         </Suspense>
       )}
-      {effectsReady && (
+      {effectsReady && qualityFeatures.postProcessing && renderIsolation.postProcessing && (
         <Suspense fallback={null}>
           <CinematicEffects
             s={s}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { trackEvent } from "../analytics";
 import { useRealityFracture, useRealityStore } from "../reality/RealityProvider";
 import { createFractureSound } from "../reality/fractureSound";
+import { useRenderingQuality } from "../rendering/quality/QualityProvider";
 
 import type { KeyboardEvent, PointerEvent } from "react";
 
@@ -14,6 +15,7 @@ const MAX_DRIFT_PX = 12;
 export function useRealityHold(visible: boolean) {
   const store = useRealityStore();
   const fracture = useRealityFracture();
+  const smartTv = useRenderingQuality(({ preliminary }) => Boolean(preliminary.smartTv));
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
@@ -101,16 +103,26 @@ export function useRealityHold(visible: boolean) {
       onPointerCancel: finish,
       onLostPointerCapture: finish,
       onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-        if (event.key === "Enter") ignoreClick.current = false;
-        if (event.key !== " " || event.repeat) return;
+        const tvConfirm = smartTv && event.key === "Enter";
+        if (tvConfirm) {
+          event.preventDefault();
+          event.stopPropagation();
+        } else if (event.key === "Enter") ignoreClick.current = false;
+        if ((!tvConfirm && event.key !== " ") || event.repeat) return;
         begin("keyboard");
       },
       onKeyUp(event: KeyboardEvent<HTMLButtonElement>) {
-        if (event.key === " ") {
-          triggeredSound.current?.resume();
-          triggeredSound.current = null;
-          finish();
+        const tvConfirm = smartTv && event.key === "Enter";
+        if (!tvConfirm && event.key !== " ") return;
+        const shortPress = tvConfirm && timer.current !== null && !store.getFracture();
+        if (tvConfirm) {
+          event.preventDefault();
+          event.stopPropagation();
         }
+        triggeredSound.current?.resume();
+        triggeredSound.current = null;
+        finish();
+        if (shortPress) event.currentTarget.click();
       },
       onBlur: finish,
     },

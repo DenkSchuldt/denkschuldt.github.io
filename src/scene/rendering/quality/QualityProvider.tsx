@@ -16,6 +16,7 @@ import {
   parseDiagnosticQualityOverrides,
   parseQualityPreference,
   QUALITY_PREFERENCE_STORAGE_KEY,
+  resolveDrawingBufferDpr,
   resolveFeatureFlags,
   selectInitialQuality,
   preserveAdaptiveSelection,
@@ -54,7 +55,7 @@ export class RenderingQualityStore {
       profile = getRenderingQualityProfile(selection.profileId);
     const requested =
       diagnostics.dpr ?? Math.min(preliminary.devicePixelRatio, profile.renderer.dprMax);
-    const dpr = Math.max(profile.renderer.dprMin, Math.min(profile.renderer.dprMax, requested));
+    const dpr = resolveDrawingBufferDpr(profile, preliminary, requested);
     this.snapshot = {
       preference,
       selection,
@@ -89,7 +90,7 @@ export class RenderingQualityStore {
     const requested =
       this.snapshot.diagnostics.dpr ??
       Math.min(this.snapshot.preliminary.devicePixelRatio, profile.renderer.dprMax);
-    const dpr = Math.max(profile.renderer.dprMin, Math.min(profile.renderer.dprMax, requested));
+    const dpr = resolveDrawingBufferDpr(profile, this.snapshot.preliminary, requested);
     this.commit({
       preference,
       selection,
@@ -131,13 +132,10 @@ export class RenderingQualityStore {
         }),
       ),
       profile = getRenderingQualityProfile(selection.profileId);
-    const dpr = Math.max(
-      profile.renderer.dprMin,
-      Math.min(
-        profile.renderer.dprMax,
-        preliminary.devicePixelRatio,
-        this.snapshot.adaptive.currentDpr,
-      ),
+    const dpr = resolveDrawingBufferDpr(
+      profile,
+      preliminary,
+      Math.min(preliminary.devicePixelRatio, this.snapshot.adaptive.currentDpr),
     );
     this.commit({
       preliminary,

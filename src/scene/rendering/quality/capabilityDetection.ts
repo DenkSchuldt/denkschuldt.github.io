@@ -1,5 +1,11 @@
 import type { PreliminaryCapabilities, RenderingCapabilitySnapshot } from "./types";
 
+export function isSmartTvAgent(userAgent: string) {
+  return /smart[ -]?tv|web[0o]s[^;)]*tv|webappmanager|netcast|hbbtv|googletv|android[ -]?tv|bravia|viera|\broku\b|\bAFT[A-Z0-9]+\b/i.test(
+    userAgent,
+  );
+}
+
 const deviceMemory = () =>
   typeof navigator !== "undefined" && "deviceMemory" in navigator
     ? ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null)
@@ -17,6 +23,7 @@ export function detectPreliminaryCapabilities(): PreliminaryCapabilities {
       hardwareConcurrency: null,
       deviceMemoryGb: null,
       iosHint: false,
+      smartTv: false,
     };
   const viewportWidth = window.innerWidth,
     viewportHeight = window.innerHeight,
@@ -32,6 +39,7 @@ export function detectPreliminaryCapabilities(): PreliminaryCapabilities {
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     hardwareConcurrency: navigator.hardwareConcurrency ?? null,
     deviceMemoryGb: deviceMemory(),
+    smartTv: isSmartTvAgent(ua),
     iosHint:
       /iPad|iPhone|iPod/.test(ua) ||
       (navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1),

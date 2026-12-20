@@ -6,6 +6,7 @@ import type {
   QualityPreference,
   QualityProfileId,
   QualitySelection,
+  RenderingQualityProfile,
 } from "./types.ts";
 
 export const QUALITY_PREFERENCE_STORAGE_KEY = "portfolio:rendering-quality:v1";
@@ -39,6 +40,14 @@ export function selectInitialQuality(input: {
   capabilities: PreliminaryCapabilities;
 }): QualitySelection {
   const { diagnostics, preference, capabilities } = input;
+  if (capabilities.smartTv)
+    return {
+      profileId: "fallback",
+      reason: "smart-tv-capability",
+      signals: ["render-buffer<=1280x720"],
+      userForced: false,
+      adaptiveAllowed: false,
+    };
   if (diagnostics.profile)
     return {
       profileId: diagnostics.profile,
@@ -86,6 +95,22 @@ export function selectInitialQuality(input: {
     userForced: false,
     adaptiveAllowed: true,
   };
+}
+
+export function resolveDrawingBufferDpr(
+  profile: RenderingQualityProfile,
+  capabilities: PreliminaryCapabilities,
+  requested: number,
+) {
+  if (capabilities.smartTv) {
+    return Math.min(
+      1,
+      capabilities.devicePixelRatio,
+      1280 / Math.max(1, capabilities.viewportWidth),
+      720 / Math.max(1, capabilities.viewportHeight),
+    );
+  }
+  return Math.max(profile.renderer.dprMin, Math.min(profile.renderer.dprMax, requested));
 }
 
 export function resolveFeatureFlags(
