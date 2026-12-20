@@ -281,8 +281,13 @@
   cursor: pointer;
 }
 
-.denkos-reality-option:is(:hover, :focus-visible) {
+.denkos-reality-option[aria-pressed="true"] {
   background: rgb(160 202 255 / 12%);
+}
+
+.denkos-reality-option:focus-visible {
+  outline: 2px solid #a0caff;
+  outline-offset: -2px;
 }
 
 .denkos-reality-option span,

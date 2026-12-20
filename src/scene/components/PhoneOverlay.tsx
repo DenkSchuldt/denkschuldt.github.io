@@ -203,6 +203,7 @@ export function PhoneOverlay({
   const workingSet = useWorkingSetStore();
   const overlayRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const activeRealityButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogTitleId = useId();
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [present, setPresent] = useState(visible);
@@ -256,6 +257,13 @@ export function PhoneOverlay({
     update();
     return projectionRef.subscribe(update);
   }, [projectionRef, visible, present]);
+
+  const openRealityDialog = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    activeRealityButtonRef.current?.focus({ preventScroll: true });
+  };
 
   if (!present) return null;
 
@@ -326,7 +334,7 @@ export function PhoneOverlay({
             label="Workspace"
             primary={`Reality: ${activeReality.label}`}
             secondary="Change reality"
-            onSelect={() => dialogRef.current?.showModal()}
+            onSelect={openRealityDialog}
           />
         </div>
         <p className="denkos-lockscreen-wordmark" aria-hidden="true">
@@ -348,6 +356,7 @@ export function PhoneOverlay({
           {REALITIES.map(({ id, label }) => (
             <button
               key={id}
+              ref={activeReality.id === id ? activeRealityButtonRef : undefined}
               type="button"
               className="denkos-reality-option"
               aria-pressed={activeReality.id === id}
