@@ -367,6 +367,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
     [poemNavigationKey],
   );
   const { syncRoute, goToScene, resumeFromStart } = cameraSystem;
+  const realityStore = useRealityStore();
 
   useEffect(() => {
     sceneReadyRef.current = sceneReady;
@@ -387,8 +388,10 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
       scene_id: state.sceneId,
       scene_name: SCENE_REGISTRY[state.sceneId as SceneId]?.label ?? state.sceneId,
       camera_target: state.cameraTargetId,
+      reality: realityStore.getSnapshot().id,
+      reality_fractured: Boolean(realityStore.getFracture()),
     });
-  }, [sceneReady]);
+  }, [realityStore, sceneReady]);
 
   useEffect(() => {
     const unsubscribe = cameraSystem.engine.onSceneFocused((state) => {
@@ -409,10 +412,12 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
         scene_id: state.sceneId,
         scene_name: SCENE_REGISTRY[state.sceneId as SceneId]?.label ?? state.sceneId,
         camera_target: state.cameraTargetId,
+        reality: realityStore.getSnapshot().id,
+        reality_fractured: Boolean(realityStore.getFracture()),
       });
     });
     return unsubscribe;
-  }, [cameraSystem.engine]);
+  }, [cameraSystem.engine, realityStore]);
 
   useEffect(() => {
     const onPoemLoved = (event: Event) => {
@@ -677,10 +682,15 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
     replaceWithinScene(pathForFocus("poems", slug));
   }, [phonePoemsContent.poems, navigateScene, replaceWithinScene]);
 
-  const realityStore = useRealityStore();
   const activeReality = useActiveReality((reality) => reality);
   const selectReality = useCallback(
-    (id: Parameters<typeof realityStore.select>[0]) => realityStore.select(id),
+    (id: Parameters<typeof realityStore.select>[0]) => {
+      const from = realityStore.getSnapshot().id;
+      realityStore.select(id);
+      const to = realityStore.getSnapshot().id;
+      if (from !== to)
+        trackEvent("reality_interaction", { action: "selected", from, to, source: "phone" });
+    },
     [realityStore],
   );
 

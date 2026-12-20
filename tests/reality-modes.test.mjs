@@ -4,6 +4,7 @@ import test from "node:test";
 import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene } from "three";
 
 import { createAnimeMaterialPass } from "../src/scene/reality/animeMaterials.ts";
+import { createFractureMaterialPass } from "../src/scene/reality/fractureMaterials.ts";
 
 test("Anime styles shared surfaces once and leaves unlit screens untouched", () => {
   const geometry = new BoxGeometry();
@@ -44,4 +45,48 @@ test("Anime styles shared surfaces once and leaves unlit screens untouched", () 
   geometry.dispose();
   surface.dispose();
   screen.dispose();
+});
+
+test("Fracture changes only opaque surfaces and blends independently of repaint cadence", () => {
+  const geometry = new BoxGeometry();
+  const surface = new MeshStandardMaterial();
+  const overlay = new MeshBasicMaterial({ transparent: true });
+  const original = surface.onBeforeCompile;
+  const overlayCompile = overlay.onBeforeCompile;
+  const root = new Scene();
+  root.add(new Mesh(geometry, [surface, overlay]));
+  const pass = createFractureMaterialPass(false);
+
+  pass.sync(root);
+  const compiled = surface.onBeforeCompile;
+  pass.sync(root);
+  assert.equal(surface.onBeforeCompile, compiled);
+  assert.equal(overlay.onBeforeCompile, overlayCompile);
+  assert.match(surface.customProgramCacheKey(), /:fracture:0$/);
+
+  const shader = {
+    uniforms: {},
+    vertexShader: "#include <project_vertex>",
+    fragmentShader: "#include <tonemapping_fragment>",
+  };
+  surface.onBeforeCompile(shader, null);
+  pass.tick(4);
+  assert.equal(shader.uniforms.fractureTime.value, 4);
+  assert.equal(shader.uniforms.fractureMotion.value, 1);
+  assert.match(shader.fragmentShader, /paintedWeight/);
+  assert.match(shader.fragmentShader, /planWeight/);
+  assert.match(shader.fragmentShader, /grayWeight/);
+
+  pass.dispose();
+  assert.equal(surface.onBeforeCompile, original);
+
+  const stillPass = createFractureMaterialPass(true);
+  stillPass.sync(root);
+  surface.onBeforeCompile(shader, null);
+  assert.equal(shader.uniforms.fractureMotion.value, 0);
+  stillPass.dispose();
+
+  geometry.dispose();
+  surface.dispose();
+  overlay.dispose();
 });

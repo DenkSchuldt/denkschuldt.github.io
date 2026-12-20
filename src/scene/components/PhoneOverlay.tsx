@@ -6,6 +6,7 @@ import { NOW_PLAYING_TRACK } from "../../content/phone";
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { solveHomography } from "../homography";
 import { REALITIES } from "../reality/RealityProvider";
+import { useRealityHold } from "./useRealityHold";
 import { useWorkingSetStore } from "../runtime/working-set";
 
 import type { ScreenProjectionRef } from "../screenProjection";
@@ -208,6 +209,7 @@ export function PhoneOverlay({
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [present, setPresent] = useState(visible);
   const { time, date } = useLockScreenClock();
+  const hold = useRealityHold(visible);
 
   useEffect(() => {
     workingSet.resourceEvent("prepare-end", "phone-overlay", {
@@ -260,7 +262,7 @@ export function PhoneOverlay({
 
   const openRealityDialog = () => {
     const dialog = dialogRef.current;
-    if (!dialog || dialog.open) return;
+    if (!dialog || dialog.open || !hold.permitsSelector()) return;
     dialog.showModal();
     activeRealityButtonRef.current?.focus({ preventScroll: true });
   };
@@ -280,7 +282,7 @@ export function PhoneOverlay({
     >
       <div
         ref={shellRef}
-        className="denkos-lockscreen-shell"
+        className={`denkos-lockscreen-shell${hold.fracture ? " is-fractured" : ""}`}
         style={{
           ...wallpaperStyle,
           width: SCREEN_LOGICAL_WIDTH,
@@ -328,15 +330,40 @@ export function PhoneOverlay({
             secondary={`${NOW_PLAYING_TRACK.title} — ${NOW_PLAYING_TRACK.artist}`}
             href={NOW_PLAYING_TRACK.url}
           />
-          <NotificationCard
-            className="denkos-notification-reality"
-            icon={<RealityIcon />}
-            label="Workspace"
-            primary={`Reality: ${activeReality.label}`}
-            secondary="Change reality"
-            onSelect={openRealityDialog}
-          />
+          <button
+            type="button"
+            aria-disabled={Boolean(hold.fracture)}
+            className={`denkos-notification denkos-notification-reality${hold.holding ? " is-holding" : ""}${hold.fracture ? " denkos-fracture-status" : ""}`}
+            onClick={openRealityDialog}
+            onContextMenu={(event) => event.preventDefault()}
+            {...hold.button}
+          >
+            <NotificationCardContent
+              icon={<RealityIcon />}
+              label="Workspace"
+              primary={hold.fracture ? "Error de realidad" : `Reality: ${activeReality.label}`}
+              secondary={hold.fracture ? undefined : "Change reality"}
+            />
+          </button>
+          <span className="denkos-fracture-announcement" role="status">
+            {hold.fracture && "Error de realidad"}
+          </span>
         </div>
+        {hold.fracture && (
+          <svg className="denkos-fracture-glass" viewBox="0 0 390 806" aria-hidden="true">
+            <path
+              d="M138 686 159 663 148 627 168 595 162 557 185 508 176 466 219 400
+              224 365 266 311 255 271 287 241 294 192 327 151
+              M148 627 112 609 84 570 47 544 31 502 4 481
+              M138 686 101 699 78 727 44 728 19 765 0 776
+              M138 686 172 707 184 758 219 773 228 806
+              M159 663 201 657 225 633 273 616 292 579 344 561 390 568
+              M219 400 187 364 133 351 97 307 52 293 36 229 0 193
+              M168 595 197 567 221 535 265 546 292 579
+              M224 365 254 385 282 380 318 413 360 416 390 445"
+            />
+          </svg>
+        )}
         <p className="denkos-lockscreen-wordmark" aria-hidden="true">
           denkOS
         </p>

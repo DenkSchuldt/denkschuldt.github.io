@@ -7,7 +7,8 @@ import * as THREE from "three";
 
 import { useRenderDemand } from "../runtime/render-scheduler";
 import { createAnimeMaterialPass } from "./animeMaterials";
-import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "./RealityProvider";
+import { createFractureMaterialPass } from "./fractureMaterials";
+import { BLUEPRINT_ART_MATERIAL, useActiveReality, useRealityFracture } from "./RealityProvider";
 
 import type { Reality } from "./RealityProvider";
 
@@ -169,7 +170,9 @@ function applyBlueprintPass(
 
 export function RealityRuntimeBridge({ revision }: { revision: string }) {
   const scene = useThree((state) => state.scene);
-  const realityId = useActiveReality((reality) => reality.id);
+  const selectedId = useActiveReality((reality) => reality.id);
+  const fracture = useRealityFracture();
+  const realityId = fracture ? "cinematic" : selectedId;
   const renderDemand = useRenderDemand("reality-runtime");
   const edgeLinesRef = useRef<THREE.LineSegments[]>([]);
   const transitionRef = useRef<{ entries: ColorTransitionEntry[]; start: number } | null>(null);
@@ -205,7 +208,48 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
     );
   }, [realityId, scene, renderDemand]);
 
+  const fracturePass = useRef<ReturnType<typeof createFractureMaterialPass> | null>(null);
+  useLayoutEffect(() => {
+    if (!fracture) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pass = createFractureMaterialPass(reduced);
+    pass.sync(scene);
+    fracturePass.current = pass;
+    let lastScan = performance.now();
+
+    const release = reduced
+      ? () => undefined
+      : renderDemand.acquireContinuous({
+          reason: "reality-transition",
+          cadence: "30fps",
+          priority: 1,
+        });
+    const scan = window.setInterval(() => {
+      if (document.hidden) return;
+      const now = performance.now();
+      if (now - lastScan < 300) return;
+      lastScan = now;
+      pass.sync(scene);
+      if (reduced) renderDemand.invalidate("reality-transition");
+    }, 420);
+
+    renderDemand.invalidate("reality-transition");
+    return () => {
+      clearInterval(scan);
+      release();
+      pass.dispose();
+      fracturePass.current = null;
+    };
+  }, [fracture, renderDemand, scene]);
+
+  useLayoutEffect(() => {
+    if (!fracturePass.current) return;
+    fracturePass.current.sync(scene);
+    renderDemand.invalidate("reality-transition");
+  }, [renderDemand, revision, scene]);
+
   useFrame(() => {
+    if (fracture) fracturePass.current?.tick((performance.now() - fracture.startedAt) / 1000);
     const transition = transitionRef.current;
     if (!transition) return;
     const t = Math.min(1, (performance.now() - transition.start) / TRANSITION_DURATION_MS);

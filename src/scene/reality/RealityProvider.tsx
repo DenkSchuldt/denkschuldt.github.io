@@ -44,10 +44,19 @@ function readStoredReality(stored: unknown): Reality {
 export class RealityStore {
   private listeners = new Set<() => void>();
   private snapshot: Reality;
+  private fracture: { startedAt: number } | null = null;
   constructor(stored: unknown = null) {
     this.snapshot = readStoredReality(stored);
   }
   getSnapshot = () => this.snapshot;
+  getFracture = () => this.fracture;
+
+  activateFracture(startedAt: number) {
+    if (this.fracture) return false;
+    this.fracture = { startedAt };
+    this.listeners.forEach((listener) => listener());
+    return true;
+  }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -60,6 +69,7 @@ export class RealityStore {
     } catch {}
   }
   select(id: Reality["id"]) {
+    if (this.fracture) return;
     const reality = REALITIES.find((option) => option.id === id);
     if (reality && reality !== this.snapshot) this.commit(reality);
   }
@@ -77,7 +87,7 @@ export function RealityProvider({ children }: { children: React.ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     const update = () => {
-      root.dataset.denkosReality = store.getSnapshot().id;
+      root.dataset.denkosReality = store.getFracture() ? "fracture" : store.getSnapshot().id;
     };
     update();
     const unsubscribe = store.subscribe(update);
@@ -104,4 +114,9 @@ export function useActiveReality<T>(selector: (reality: Reality) => T): T {
     () => selectorRef.current(store.getSnapshot()),
     () => selectorRef.current(store.getSnapshot()),
   );
+}
+
+export function useRealityFracture() {
+  const store = useRealityStore();
+  return useSyncExternalStore(store.subscribe, store.getFracture, () => null);
 }
