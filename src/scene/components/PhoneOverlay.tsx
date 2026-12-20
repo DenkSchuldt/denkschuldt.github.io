@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { NOW_PLAYING_TRACK } from "../../content/phone";
+import { withSceneBasePath } from "../camera/sceneRoutes";
 import { solveHomography } from "../homography";
 import { REALITIES } from "../reality/RealityProvider";
 import { useWorkingSetStore } from "../runtime/working-set";
@@ -258,6 +259,9 @@ export function PhoneOverlay({
 
   if (!present) return null;
 
+  const wallpaperStyle = activeReality.phoneWallpaper
+    ? { "--denkos-wallpaper": `url("${withSceneBasePath(activeReality.phoneWallpaper)}")` }
+    : undefined;
   const poetrySecondary = latestPoem ? `“${latestPoem.title}”` : null;
 
   return (
@@ -270,6 +274,7 @@ export function PhoneOverlay({
         ref={shellRef}
         className="denkos-lockscreen-shell"
         style={{
+          ...wallpaperStyle,
           width: SCREEN_LOGICAL_WIDTH,
           height: SCREEN_LOGICAL_HEIGHT,
           visibility: "hidden",

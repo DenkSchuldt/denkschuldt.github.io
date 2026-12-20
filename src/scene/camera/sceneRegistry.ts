@@ -103,7 +103,9 @@ export const SCENE_REGISTRY: Record<SceneId, SceneDefinition> = {
     framing: framing([4.65, 3.05, 2.45], [2.6, 2.85, -3.75], 40, { waypoint: [3.8, 3.1, 3.4] }),
     cameraFocus: { enabled: true, focusDistance: 0.028 },
     transition: { duration: 5.2, breathing: quietBreathing },
-    responsive: { mobile: { position: [4.1, 3.15, 3.3], fov: 48 } },
+    responsive: {
+      mobile: { position: [3.12, 3, 3.3], lookAt: [3.12, 3, -3.81], fov: 54 },
+    },
     focusCollection: "wall",
     autoAdvance: { to: "phone", delay: 0.18 },
   },

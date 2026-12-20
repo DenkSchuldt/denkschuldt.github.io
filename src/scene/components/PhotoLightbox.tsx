@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { PUBLIC_LINKS } from "../../content/links";
 import { withSceneBasePath } from "../camera/sceneRoutes";
+import { useActiveReality } from "../reality";
 
 interface Props {
   open: boolean;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function PhotoLightbox({ open, onClose }: Props) {
+  const photo = useActiveReality(({ aboutPhoto }) => withSceneBasePath(aboutPhoto ?? "/me.jpeg"));
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,14 +65,14 @@ export function PhotoLightbox({ open, onClose }: Props) {
         <div className="photo-lightbox-content">
           <figure className="certificate-gallery-figure">
             <a
-              href={withSceneBasePath("/me.jpeg")}
+              href={photo}
               target="_blank"
               rel="noopener noreferrer"
               className="certificate-gallery-image-link"
               aria-label="Open photo in a new tab"
             >
               <img
-                src={withSceneBasePath("/me.jpeg")}
+                src={photo}
                 alt="Denny outdoors"
                 className="certificate-gallery-image"
                 loading="eager"

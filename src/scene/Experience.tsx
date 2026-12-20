@@ -18,7 +18,12 @@ import { CinematicFade } from "./camera/CinematicFade";
 import { NavigationDebugPanel } from "./camera/NavigationDebugPanel";
 import { OpeningCredits } from "./camera/OpeningCredits";
 import { SceneNavigation } from "./camera/SceneNavigation";
-import { pathForFocus, pathForScene, requireScenePath } from "./camera/sceneRoutes";
+import {
+  pathForFocus,
+  pathForScene,
+  requireScenePath,
+  withSceneBasePath,
+} from "./camera/sceneRoutes";
 import {
   FOCUS_COLLECTIONS,
   getFocusItem,
@@ -679,6 +684,11 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
 
   const realityStore = useRealityStore();
   const activeReality = useActiveReality((reality) => reality);
+  const showAnimeDesk =
+    activeReality.id === "anime" &&
+    isMobileViewport &&
+    sceneReady &&
+    cameraSystem.selectedScene === "opening";
   const selectReality = useCallback(
     (id: Parameters<typeof realityStore.select>[0]) => realityStore.select(id),
     [realityStore],
@@ -809,6 +819,15 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
               </Profiler>
             </CinematicRuntimeProvider>
           </Canvas>
+          {showAnimeDesk && (
+            <div
+              aria-hidden="true"
+              className="anime-desk-preview"
+              style={{
+                backgroundImage: `url("${withSceneBasePath("/realities/anime/desk-mobile.webp")}")`,
+              }}
+            />
+          )}
           <div
             className={`experience-loading${sceneReady ? " is-ready" : ""}`}
             role="status"

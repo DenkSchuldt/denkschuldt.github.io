@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { useReflectedMaterial } from "../lighting/MaterialReflections";
+import { useActiveReality } from "../reality";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import {
@@ -409,15 +410,16 @@ function PolaroidPhoto({
   onOpen?: () => void;
   screenRef?: MutableRefObject<THREE.Mesh | null>;
 }) {
-  const texture = useTexture(withSceneBasePath("/me-polaroid.jpg"));
+  const photo = useActiveReality(({ aboutPhoto }) => aboutPhoto ?? "/me-polaroid.jpg");
+  const texture = useTexture(withSceneBasePath(photo));
   const workingSet = useWorkingSetStore();
   useEffect(() => {
     workingSet.resourceEvent("prepare-end", "polaroid-photo", {
       status: "resident",
       cache: "shared-loader",
-      detail: "768x1024 shared polaroid texture; original reserved for lightbox",
+      detail: photo,
     });
-  }, [texture, workingSet]);
+  }, [photo, texture, workingSet]);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   const pointerDemand = useRenderDemand("polaroid-pointer");
