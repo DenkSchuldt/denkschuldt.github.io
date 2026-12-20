@@ -6,9 +6,12 @@ import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
+import { useActiveReality } from "../reality";
 
-const WALL_IMAGES = ["arrival.jpg", "her.jpg", "interstellar.jpg", "matrix.jpg"].map((image) =>
-  withSceneBasePath(`/wall/${image}`),
+const WALL_POSTERS = ["arrival", "her", "interstellar", "matrix"];
+const WALL_IMAGES = WALL_POSTERS.map((name) => withSceneBasePath(`/wall/${name}.jpg`));
+const ANIME_WALL_IMAGES = WALL_POSTERS.map((name) =>
+  withSceneBasePath(`/realities/anime/wall-${name}.webp`),
 );
 
 const FRAME_POSITIONS: Record<"row" | "grid", readonly [number, number][]> = {
@@ -32,9 +35,11 @@ const PICTURE_LIGHT_POSITION: Record<"row" | "grid", [number, number, number]> =
 };
 
 function PosterImages({ positions }: { positions: readonly [number, number][] }) {
-  const textures = useTexture(WALL_IMAGES);
-  textures.forEach((texture, index) => {
-    const sourceAspect = index === 0 ? 1920 / 1200 : index === 3 ? 598 / 362 : 728 / 410;
+  const anime = useActiveReality(({ id }) => id === "anime");
+  const textures = useTexture(anime ? ANIME_WALL_IMAGES : WALL_IMAGES);
+  textures.forEach((texture) => {
+    const { width, height } = texture.image as HTMLImageElement;
+    const sourceAspect = width / height;
     const frameAspect = 1.18 / 0.67;
     texture.colorSpace = THREE.SRGBColorSpace;
     if (sourceAspect > frameAspect) {
@@ -48,7 +53,7 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
   return (
     <>
       {positions.map(([x, y], i) => (
-        <mesh key={WALL_IMAGES[i]} position={[x, y, 0.035]}>
+        <mesh key={WALL_POSTERS[i]} position={[x, y, 0.035]}>
           <planeGeometry args={[1.18, 0.67]} />
           <meshStandardMaterial map={textures[i]} roughness={0.82} toneMapped />
         </mesh>
@@ -78,7 +83,7 @@ export function Posters({ mobile = false }: { mobile?: boolean }) {
         </mesh>
       </group>
       {positions.map(([x, y], i) => (
-        <group key={WALL_IMAGES[i]} position={[x, y, 0]}>
+        <group key={WALL_POSTERS[i]} position={[x, y, 0]}>
           <mesh castShadow>
             <boxGeometry args={[1.3, 0.79, 0.06]} />
             <meshStandardMaterial color="#151413" roughness={0.72} />
