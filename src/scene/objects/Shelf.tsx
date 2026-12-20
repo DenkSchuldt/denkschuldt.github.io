@@ -7,7 +7,6 @@ import * as THREE from "three";
 
 import { useRuntimeSnapshot } from "@denk/cinematic-navigation/react";
 
-import { certificateThumbnailPath } from "../../content/certificates";
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { measurePerformanceTask } from "../diagnostics/performance/performanceStore";
 import { useRenderDemand } from "../runtime/render-scheduler";
@@ -21,8 +20,8 @@ import { useFeatureSettleLease, useMeasuredRuntimeTask } from "./runtimeHooks";
 
 import type { CertificateRecord } from "./certificates";
 
-const CERTIFICATE_THUMBNAILS = CERTIFICATES.map((certificate) =>
-  withSceneBasePath(certificateThumbnailPath(certificate)),
+const CERTIFICATE_THUMBNAILS = CERTIFICATES.map(({ image }) =>
+  withSceneBasePath(`/certificates/thumbs/${image.replace(/\.[^.]+$/, ".jpg")}`),
 );
 const ACTIVE_CERTIFICATE_COLOR = new THREE.Color().setRGB(1.46, 1.43, 1.38);
 const AMBIENT_CERTIFICATE_COLOR = new THREE.Color("#756b5e");
