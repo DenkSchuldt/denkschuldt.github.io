@@ -9,6 +9,7 @@ import { CameraController } from "./camera/CameraController";
 import { Lighting } from "./lighting/Lighting";
 import { MaterialReflectionsProvider } from "./lighting/MaterialReflections";
 import { DebugHelpers } from "./components/DebugHelpers";
+import { AbyssAtmosphere } from "./objects/AbyssAtmosphere";
 import { Chair } from "./objects/Chair";
 import { Desk } from "./objects/Desk";
 import { DeskObjects } from "./objects/DeskObjects";
@@ -334,6 +335,7 @@ export function Scene({
       />
       <Posters mobile={isMobileViewport} />
       <Plant position={s.plantPosition} rotationY={s.plantRotationY} />
+      <AbyssAtmosphere />
       <DebugHelpers visible={s.helpers} />
       {poemverse && (
         <Suspense fallback={null}>

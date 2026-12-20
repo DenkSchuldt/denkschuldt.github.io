@@ -69,6 +69,16 @@
   animation-delay: -4s;
 }
 
+.fracture-portrait-abyss {
+  mask-image:
+    radial-gradient(ellipse 43% 35% at 53% 9%, #000 22%, transparent 96%),
+    radial-gradient(ellipse 25% 24% at 82% 80%, #000 28%, transparent 95%);
+  --fracture-mask-rest: 28% 18%;
+  --fracture-mask-shift: 81% 88%;
+  animation-duration: 8s;
+  animation-delay: -3s;
+}
+
 @keyframes fracture-portrait-drift {
   from {
     mask-position: var(--fracture-mask-rest);

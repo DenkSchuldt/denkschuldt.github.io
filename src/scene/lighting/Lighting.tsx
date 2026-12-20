@@ -2,7 +2,7 @@
 
 import { useThree } from "@react-three/fiber";
 
-import { useActiveReality } from "../reality";
+import { useActiveReality, useRealityFracture } from "../reality";
 import {
   RENDERING_INTENT,
   resolveHemisphereIntensity,
@@ -37,6 +37,8 @@ export function Lighting({
   const blueprint = reality === "blueprint";
   const anime = reality === "anime";
   const grayscale = reality === "grayscale";
+  const fracture = useRealityFracture();
+  const abyss = reality === "abyss" && !fracture;
   const fill = resolveHemisphereIntensity(bounce, aspect);
   const fillArgs: [string, string, number] = ["#dde4e6", "#4a3c30", fill];
   if (blueprint) {
@@ -53,6 +55,11 @@ export function Lighting({
     fillArgs[0] = "#e8e8e8";
     fillArgs[1] = "#252525";
     fillArgs[2] = fill * 0.66;
+  }
+  if (abyss) {
+    fillArgs[0] = "#77f1e9";
+    fillArgs[1] = "#222551";
+    fillArgs[2] = fill * 0.74;
   }
   let keyColor = sunColor;
   let keyIntensity = sun;
@@ -73,6 +80,12 @@ export function Lighting({
     keyIntensity = sun * 1.12;
     deskColor = "#dedede";
     deskIntensity = desk * 0.33;
+  }
+  if (abyss) {
+    keyColor = "#73ebe1";
+    keyIntensity = sun * 0.62;
+    deskColor = "#ffb96f";
+    deskIntensity = desk * 0.48;
   }
   const directionalShadows =
     shadowsEnabled && features.allShadows && features.directionalShadow && !blueprint;

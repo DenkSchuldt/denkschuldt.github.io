@@ -36,7 +36,9 @@ export function MaterialReflectionsProvider({
 }) {
   const gl = useThree((state) => state.gl);
   const profile = useRenderingQuality((state) => state.profile.id);
-  const matteReality = useActiveReality(({ id }) => id === "blueprint" || id === "anime");
+  const matteReality = useActiveReality(
+    ({ id }) => id === "blueprint" || id === "anime" || id === "abyss",
+  );
   const workingSet = useWorkingSetStore();
   const demand = useRenderDemand("material-reflections");
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
