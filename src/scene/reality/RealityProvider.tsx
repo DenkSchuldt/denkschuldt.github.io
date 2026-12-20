@@ -16,9 +16,16 @@ export interface Reality {
   aboutPhoto?: string;
 }
 
+export const BLUEPRINT_ART_MATERIAL = "denkos-blueprint-art";
+
 export const REALITIES: readonly Reality[] = [
   { id: "cinematic", label: "Cinematic" },
-  { id: "blueprint", label: "Blueprint" },
+  {
+    id: "blueprint",
+    label: "Blueprint",
+    phoneWallpaper: "/realities/blueprint/pinscher.webp",
+    aboutPhoto: "/realities/blueprint/about.webp",
+  },
   {
     id: "anime",
     label: "Anime",

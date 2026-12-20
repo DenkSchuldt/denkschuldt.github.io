@@ -6,12 +6,16 @@ import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
-import { useActiveReality } from "../reality";
+import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "../reality";
 
 const WALL_POSTERS = ["arrival", "her", "interstellar", "matrix"];
 const WALL_IMAGES = WALL_POSTERS.map((name) => withSceneBasePath(`/wall/${name}.jpg`));
 const ANIME_WALL_IMAGES = WALL_POSTERS.map((name) =>
   withSceneBasePath(`/realities/anime/wall-${name}.webp`),
+);
+
+const BLUEPRINT_WALL_IMAGES = WALL_POSTERS.map((name) =>
+  withSceneBasePath(`/realities/blueprint/wall-${name}.webp`),
 );
 
 const FRAME_POSITIONS: Record<"row" | "grid", readonly [number, number][]> = {
@@ -35,8 +39,14 @@ const PICTURE_LIGHT_POSITION: Record<"row" | "grid", [number, number, number]> =
 };
 
 function PosterImages({ positions }: { positions: readonly [number, number][] }) {
-  const anime = useActiveReality(({ id }) => id === "anime");
-  const textures = useTexture(anime ? ANIME_WALL_IMAGES : WALL_IMAGES);
+  const reality = useActiveReality(({ id }) => id);
+  const blueprint = reality === "blueprint";
+  const images = blueprint
+    ? BLUEPRINT_WALL_IMAGES
+    : reality === "anime"
+      ? ANIME_WALL_IMAGES
+      : WALL_IMAGES;
+  const textures = useTexture(images);
   textures.forEach((texture) => {
     const { width, height } = texture.image as HTMLImageElement;
     const sourceAspect = width / height;
@@ -55,7 +65,11 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
       {positions.map(([x, y], i) => (
         <mesh key={WALL_POSTERS[i]} position={[x, y, 0.035]}>
           <planeGeometry args={[1.18, 0.67]} />
-          <meshStandardMaterial map={textures[i]} roughness={0.82} toneMapped />
+          {blueprint ? (
+            <meshBasicMaterial name={BLUEPRINT_ART_MATERIAL} map={textures[i]} toneMapped={false} />
+          ) : (
+            <meshStandardMaterial map={textures[i]} roughness={0.82} toneMapped />
+          )}
         </mesh>
       ))}
     </>
