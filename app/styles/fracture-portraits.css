@@ -21,47 +21,50 @@
   background: linear-gradient(180deg, rgb(8 13 17 / 24%), rgb(6 10 13 / 54%));
 }
 
-.fracture-portrait-layer {
+.fracture-portrait-layer,
+.fracture-portrait-image {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+}
+
+.fracture-portrait-layer {
+  mask-repeat: no-repeat;
+  mask-size: 108% 110%;
+  animation: fracture-portrait-drift 12s ease-in-out infinite alternate;
+}
+
+.fracture-portrait-image {
   background-position: center;
   background-size: cover;
-  mask-repeat: no-repeat;
-  mask-size: 145% 145%;
-  animation: fracture-portrait-drift 12s ease-in-out infinite alternate;
+  transform-origin: top left;
 }
 
 .fracture-portrait-gray {
   filter: grayscale(1);
   mask-image:
-    radial-gradient(ellipse at 33% 30%, #000 12%, #0000 46%),
-    radial-gradient(ellipse at 75% 23%, #000 3%, #0000 24%);
-  --fracture-mask-rest: 65% 50%;
-  --fracture-mask-shift: 22% 100%;
-  opacity: 0.86;
+    radial-gradient(ellipse 36% 38% at 9% 15%, #000 35%, transparent 91%),
+    radial-gradient(ellipse 25% 25% at 83% 96%, #000 26%, transparent 88%);
+  --fracture-mask-rest: 15% 25%;
+  --fracture-mask-shift: 95% 60%;
   animation-duration: 19s;
 }
 
 .fracture-portrait-anime {
   mask-image:
-    radial-gradient(ellipse at 62% 43%, #000 18%, #0000 57%),
-    radial-gradient(ellipse at 52% 73%, #000 9%, #0000 34%);
-  --fracture-mask-rest: 80% 0%;
-  --fracture-mask-shift: 10% 65%;
-  opacity: 0.93;
+    radial-gradient(ellipse 52% 56% at 95% 39%, #000 39%, transparent 96%),
+    radial-gradient(ellipse 30% 24% at 79% 76%, #000 29%, transparent 92%);
+  --fracture-mask-rest: 92% 10%;
+  --fracture-mask-shift: 12% 90%;
   animation-duration: 13s;
   animation-delay: -2s;
 }
 
 .fracture-portrait-blueprint {
   mask-image:
-    radial-gradient(ellipse at 34% 61%, #000 19%, #0000 56%),
-    radial-gradient(ellipse at 18% 33%, #000 8%, #0000 27%);
-  --fracture-mask-rest: 8% 85%;
-  --fracture-mask-shift: 100% 16%;
-  opacity: 0.96;
+    radial-gradient(ellipse 57% 42% at 24% 76%, #000 41%, transparent 95%),
+    radial-gradient(ellipse 28% 19% at 5% 50%, #000 30%, transparent 90%);
+  --fracture-mask-rest: 11% 76%;
+  --fracture-mask-shift: 92% 16%;
   animation-duration: 17s;
   animation-delay: -4s;
 }

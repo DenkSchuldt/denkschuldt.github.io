@@ -7,9 +7,12 @@ import type {
   Texture,
 } from "three";
 
+import type { PortraitFrames } from "./portraitRegistration";
+
 export interface FractureArtwork {
   anime: Texture;
   blueprint: Texture;
+  frames?: PortraitFrames;
 }
 
 const VERTEX = /* glsl */ `
@@ -77,14 +80,31 @@ const FRAGMENT = /* glsl */ `
   vec3 plan = mix(vec3(.026, .068, .185), vec3(.19, .49, .70), smoothstep(.0, .8, luma));
   plan += vec3(.26, .51, .66) * max(rules * .22, rim * .64);
 
-  #ifdef FRACTURE_ART
+  #ifdef FRACTURE_PORTRAIT
+    vec2 portrait = vec2(vFractureUv.x, 1. - vFractureUv.y);
+    float edge = (grain - .5) * .12;
+    vec2 animeUv = (portrait - fractureAnimeFrame.zw) / fractureAnimeFrame.xy;
+    vec2 blueprintUv = (portrait - fractureBlueprintFrame.zw) / fractureBlueprintFrame.xy;
+    paintedWeight = 1. - smoothstep(.44, 1., length(
+      (portrait - vec2(.93, .42)) / vec2(.49, .55)) + edge);
+    planWeight = 1. - smoothstep(.42, 1., length(
+      (portrait - vec2(.21, .79)) / vec2(.56, .43)) + edge);
+    grayWeight = 1. - smoothstep(.35, 1., length(
+      (portrait - vec2(.09, .14)) / vec2(.34, .36)) - edge);
+    painted = texture2D(fractureAnime, vec2(animeUv.x, 1. - animeUv.y)).rgb;
+    plan = texture2D(fractureBlueprint, vec2(blueprintUv.x, 1. - blueprintUv.y)).rgb;
+  #elif defined(FRACTURE_ART)
     painted = texture2D(fractureAnime, vFractureUv).rgb * (.72 + luma * .28);
     plan = texture2D(fractureBlueprint, vFractureUv).rgb * .92;
   #endif
   vec3 fused = mix(base, painted, paintedWeight);
   fused = mix(fused, plan, planWeight * (1. - paintedWeight * .26));
   float fusedLuma = dot(fused, vec3(.2126, .7152, .0722));
-  fused = mix(fused, vec3(fusedLuma), grayWeight * (1. - planWeight * .42));
+  #ifdef FRACTURE_PORTRAIT
+    fused = mix(fused, vec3(luma), grayWeight);
+  #else
+    fused = mix(fused, vec3(fusedLuma), grayWeight * (1. - planWeight * .42));
+  #endif
   float spread = .08 + warp * .46;
   float reveal = mix(1., smoothstep(spread, spread + 1.05, age), fractureMotion);
   gl_FragColor.rgb = mix(base, fused, reveal);
@@ -119,7 +139,8 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
         const key = originalKey.call(material);
         const art = material.userData.fractureArtwork as FractureArtwork | undefined;
         const artVarying = art ? "#define FRACTURE_ART\nvarying vec2 vFractureUv;\n" : "";
-        const varying = `${artVarying}varying vec3 vFractureWorld;\n`;
+        const portrait = art?.frames ? "#define FRACTURE_PORTRAIT\n" : "";
+        const varying = `${artVarying}${portrait}varying vec3 vFractureWorld;\n`;
         material.onBeforeCompile = function (shader, renderer) {
           original.call(this, shader, renderer);
           shader.uniforms.fractureTime = clock;
@@ -127,6 +148,10 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
           if (art) {
             shader.uniforms.fractureAnime = { value: art.anime };
             shader.uniforms.fractureBlueprint = { value: art.blueprint };
+            if (art.frames) {
+              shader.uniforms.fractureAnimeFrame = { value: art.frames.anime };
+              shader.uniforms.fractureBlueprintFrame = { value: art.frames.blueprint };
+            }
           }
           shader.vertexShader =
             varying +
@@ -138,13 +163,15 @@ export function createFractureMaterialPass(reducedMotion: boolean) {
             varying +
             "uniform float fractureTime, fractureMotion;\n" +
             (art ? "uniform sampler2D fractureAnime, fractureBlueprint;\n" : "") +
+            (art?.frames ? "uniform vec4 fractureAnimeFrame, fractureBlueprintFrame;\n" : "") +
             NOISE +
             shader.fragmentShader.replace(
               "#include <tonemapping_fragment>",
               `#include <tonemapping_fragment>\n${FRAGMENT}`,
             );
         };
-        material.customProgramCacheKey = () => `${key}:fracture:${Number(Boolean(art))}`;
+        material.customProgramCacheKey = () =>
+          `${key}:fracture:${art?.frames ? "portrait" : Number(Boolean(art))}`;
         material.needsUpdate = true;
         changed = true;
         patched.set(material, () => {

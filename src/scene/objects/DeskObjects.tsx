@@ -13,6 +13,7 @@ import {
   useActiveReality,
   useRealityFracture,
 } from "../reality";
+import { PORTRAIT_FRAMES } from "../reality/portraitRegistration";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import {
@@ -422,7 +423,7 @@ function FracturePolaroidMaterial() {
   return (
     <meshBasicMaterial
       map={base}
-      userData={{ fractureArtwork: { anime, blueprint } }}
+      userData={{ fractureArtwork: { anime, blueprint, frames: PORTRAIT_FRAMES.about } }}
       toneMapped={false}
       side={THREE.DoubleSide}
     />

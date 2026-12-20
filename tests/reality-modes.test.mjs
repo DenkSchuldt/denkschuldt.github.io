@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene } from "three";
+import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene, Texture } from "three";
 
 import { createAnimeMaterialPass } from "../src/scene/reality/animeMaterials.ts";
 import { createFractureMaterialPass } from "../src/scene/reality/fractureMaterials.ts";
+import { PORTRAIT_FRAMES } from "../src/scene/reality/portraitRegistration.ts";
 
 test("Anime styles shared surfaces once and leaves unlit screens untouched", () => {
   const geometry = new BoxGeometry();
@@ -93,4 +94,39 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   geometry.dispose();
   surface.dispose();
   overlay.dispose();
+});
+
+test("fracture registers portrait artwork without changing generic poster UVs", () => {
+  const geometry = new BoxGeometry();
+  const anime = new Texture();
+  const blueprint = new Texture();
+  const portrait = new MeshBasicMaterial();
+  portrait.userData.fractureArtwork = { anime, blueprint, frames: PORTRAIT_FRAMES.about };
+  const poster = new MeshBasicMaterial();
+  poster.userData.fractureArtwork = { anime, blueprint };
+  const root = new Scene();
+  root.add(new Mesh(geometry, portrait), new Mesh(geometry, poster));
+
+  const pass = createFractureMaterialPass(true);
+  pass.sync(root);
+  const makeShader = () => ({
+    uniforms: {},
+    vertexShader: "#include <project_vertex>",
+    fragmentShader: "#include <tonemapping_fragment>",
+  });
+  const portraitShader = makeShader();
+  const posterShader = makeShader();
+  portrait.onBeforeCompile(portraitShader, null);
+  poster.onBeforeCompile(posterShader, null);
+  assert.deepEqual(portraitShader.uniforms.fractureAnimeFrame.value, PORTRAIT_FRAMES.about.anime);
+  assert.deepEqual(
+    portraitShader.uniforms.fractureBlueprintFrame.value,
+    PORTRAIT_FRAMES.about.blueprint,
+  );
+  assert.match(portraitShader.fragmentShader, /#define FRACTURE_PORTRAIT/);
+  assert.doesNotMatch(posterShader.fragmentShader, /#define FRACTURE_PORTRAIT/);
+  assert.match(portrait.customProgramCacheKey(), /fracture:portrait$/);
+  assert.match(poster.customProgramCacheKey(), /fracture:1$/);
+  pass.dispose();
+  for (const resource of [geometry, anime, blueprint, portrait, poster]) resource.dispose();
 });
