@@ -9,7 +9,9 @@ import { withSceneBasePath } from "../camera/sceneRoutes";
 import { BLUEPRINT_ART_MATERIAL, useActiveReality, useRealityFracture } from "../reality";
 
 const WALL_POSTERS = ["arrival", "her", "interstellar", "matrix"];
-const WALL_IMAGES = WALL_POSTERS.map((name) => withSceneBasePath(`/wall/${name}.jpg`));
+const WALL_IMAGES = WALL_POSTERS.map((name) =>
+  withSceneBasePath(`/wall/${name}.${name === "arrival" ? "webp" : "jpg"}`),
+);
 const ANIME_WALL_IMAGES = WALL_POSTERS.map((name) =>
   withSceneBasePath(`/realities/anime/wall-${name}.webp`),
 );

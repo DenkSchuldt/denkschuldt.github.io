@@ -57,9 +57,9 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   root.add(new Mesh(geometry, [surface, overlay]));
   const pass = createFractureMaterialPass(false);
 
-  pass.sync(root);
+  assert.equal(pass.sync(root), true);
   const compiled = surface.onBeforeCompile;
-  pass.sync(root);
+  assert.equal(pass.sync(root), false);
   assert.equal(surface.onBeforeCompile, compiled);
   assert.equal(overlay.onBeforeCompile, overlayCompile);
   assert.match(surface.customProgramCacheKey(), /:fracture:0$/);
@@ -84,6 +84,9 @@ test("Fracture changes only opaque surfaces and blends independently of repaint 
   stillPass.sync(root);
   surface.onBeforeCompile(shader, null);
   assert.equal(shader.uniforms.fractureMotion.value, 0);
+  root.clear();
+  assert.equal(stillPass.sync(root), true);
+  assert.equal(stillPass.sync(root), false);
   stillPass.dispose();
 
   geometry.dispose();
