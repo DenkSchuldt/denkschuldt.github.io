@@ -6,7 +6,7 @@ import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
-import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "../reality";
+import { BLUEPRINT_ART_MATERIAL, useActiveReality, useRealityFracture } from "../reality";
 
 const WALL_POSTERS = ["arrival", "her", "interstellar", "matrix"];
 const WALL_IMAGES = WALL_POSTERS.map((name) => withSceneBasePath(`/wall/${name}.jpg`));
@@ -17,6 +17,8 @@ const ANIME_WALL_IMAGES = WALL_POSTERS.map((name) =>
 const BLUEPRINT_WALL_IMAGES = WALL_POSTERS.map((name) =>
   withSceneBasePath(`/realities/blueprint/wall-${name}.webp`),
 );
+
+const FRACTURE_WALL_IMAGES = [...WALL_IMAGES, ...ANIME_WALL_IMAGES, ...BLUEPRINT_WALL_IMAGES];
 
 const FRAME_POSITIONS: Record<"row" | "grid", readonly [number, number][]> = {
   row: [
@@ -76,7 +78,28 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
   );
 }
 
+function FracturePosterImages({ positions }: { positions: readonly [number, number][] }) {
+  const textures = useTexture(FRACTURE_WALL_IMAGES);
+  const count = WALL_POSTERS.length;
+  textures.forEach((texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+  });
+  return positions.map(([x, y], i) => (
+    <mesh key={WALL_POSTERS[i]} position={[x, y, 0.035]}>
+      <planeGeometry args={[1.18, 0.67]} />
+      <meshStandardMaterial
+        map={textures[i]}
+        roughness={0.82}
+        userData={{
+          fractureArtwork: { anime: textures[i + count], blueprint: textures[i + 2 * count] },
+        }}
+      />
+    </mesh>
+  ));
+}
+
 export function Posters({ mobile = false }: { mobile?: boolean }) {
+  const fracture = useRealityFracture();
   const layout = mobile ? "grid" : "row";
   const positions = FRAME_POSITIONS[layout];
   return (
@@ -105,7 +128,13 @@ export function Posters({ mobile = false }: { mobile?: boolean }) {
         </group>
       ))}
       <Suspense fallback={null}>
-        <PosterImages positions={positions} />
+        {fracture ? (
+          <Suspense fallback={<PosterImages positions={positions} />}>
+            <FracturePosterImages positions={positions} />
+          </Suspense>
+        ) : (
+          <PosterImages positions={positions} />
+        )}
       </Suspense>
     </group>
   );
