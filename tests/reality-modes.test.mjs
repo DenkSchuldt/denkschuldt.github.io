@@ -25,11 +25,12 @@ test("Anime styles shared surfaces once and leaves unlit screens untouched", () 
 
   const shader = {
     vertexShader: "#include <project_vertex>",
-    fragmentShader: "#include <tonemapping_fragment>",
+    fragmentShader: "#include <opaque_fragment>\n#include <tonemapping_fragment>",
   };
   surface.onBeforeCompile(shader, null);
   assert.equal(shader.vertexShader, "#include <project_vertex>");
-  assert.match(shader.fragmentShader, /animeBand/);
+  assert.match(shader.fragmentShader, /totalDiffuse \+ totalEmissiveRadiance/);
+  assert.match(shader.fragmentShader, /vec3 pigment/);
 
   scene.clear();
   pass.sync(scene);

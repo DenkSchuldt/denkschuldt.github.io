@@ -2,9 +2,20 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
-import { CERTIFICATES } from "../objects/certificates";
+import {
+  CERTIFICATES,
+  certificateImagePath,
+  certificateThumbnailPath,
+} from "../../content/certificates";
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { useWorkingSetStore } from "../runtime/working-set";
+
+import type { CSSProperties } from "react";
+
+interface GalleryFigureStyle extends CSSProperties {
+  "--certificate-image-width": string;
+  "--certificate-height-per-width": number;
+}
 
 interface Props {
   open: boolean;
@@ -116,6 +127,12 @@ export function CertificateGalleryOverlay({
 
   if (!open || !certificate) return null;
 
+  const figureStyle: GalleryFigureStyle = {
+    "--certificate-image-width": `${certificate.imageWidth}px`,
+    "--certificate-height-per-width": certificate.imageHeight / certificate.imageWidth,
+  };
+  const thumbnail = withSceneBasePath(certificateThumbnailPath(certificate));
+
   return (
     <section
       className="certificate-gallery-overlay"
@@ -154,16 +171,20 @@ export function CertificateGalleryOverlay({
           >
             <GalleryArrow direction="previous" />
           </button>
-          <figure className="certificate-gallery-figure">
+          <figure className="certificate-gallery-figure" style={figureStyle}>
             <a
               href={certificate.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="certificate-gallery-image-link"
+              className="certificate-gallery-image-link certificate-gallery-artwork"
+              style={{ backgroundImage: `url("${thumbnail}")` }}
               aria-label={`Open ${certificate.title} certificate in a new tab`}
             >
               <img
-                src={withSceneBasePath(`/certificates/${certificate.image}`)}
+                key={certificate.slug}
+                src={withSceneBasePath(certificateImagePath(certificate))}
+                width={certificate.imageWidth}
+                height={certificate.imageHeight}
                 alt={certificate.title}
                 className="certificate-gallery-image"
                 loading="eager"

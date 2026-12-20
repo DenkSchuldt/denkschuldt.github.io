@@ -4,8 +4,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 import * as THREE from "three";
 
+import { withSceneBasePath } from "../camera/sceneRoutes";
 import { PALETTE as C } from "../constants";
+import { useActiveReality } from "../reality/RealityProvider";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
+
+import { useOwnedTexture } from "../runtime/working-set";
 
 import { useSurfaceTextures } from "./surfaceTextures";
 
@@ -104,7 +108,21 @@ function useWallGrainTexture(width: number, height: number) {
   return tiled;
 }
 
+function configureWallPaint(texture: THREE.Texture) {
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
+  texture.repeat.set(1.5, 1);
+  texture.anisotropy = 4;
+}
+
 export function Room({ mobile = false }: { mobile?: boolean }) {
+  const anime = useActiveReality(({ id }) => id === "anime");
+  const wallPaint = useOwnedTexture(
+    withSceneBasePath("/realities/anime/wall-paint.webp"),
+    "anime:wall-paint",
+    anime,
+    configureWallPaint,
+  );
   const { map: floorMap, surface: floorSurface } = useSurfaceTextures("floor");
   const backWallGrain = useWallGrainTexture(18, 8);
   const accentWallGrain = useWallGrainTexture(8, 8);
@@ -114,7 +132,7 @@ export function Room({ mobile = false }: { mobile?: boolean }) {
         <planeGeometry args={[18, 15]} />
         <meshStandardMaterial
           key={`floor:${Boolean(floorMap)}:${Boolean(floorSurface)}`}
-          color={floorMap ? "#b6afa2" : C.floor}
+          color={floorMap ? (anime ? "#ddd1c6" : "#b6afa2") : C.floor}
           map={floorMap}
           roughness={floorSurface ? 1 : 0.82}
           roughnessMap={floorSurface}
@@ -126,22 +144,40 @@ export function Room({ mobile = false }: { mobile?: boolean }) {
       <mesh position={[0, 4, -4]} receiveShadow>
         <planeGeometry args={[18, 8]} />
         <meshStandardMaterial
-          color={RENDERING_INTENT.architecture.lightWallColor}
+          color={
+            anime
+              ? wallPaint
+                ? "#ffffff"
+                : "#85819a"
+              : RENDERING_INTENT.architecture.lightWallColor
+          }
+          map={anime ? wallPaint : null}
           roughness={RENDERING_INTENT.architecture.wallRoughness}
-          roughnessMap={backWallGrain}
+          roughnessMap={anime ? null : backWallGrain}
           metalness={0}
         />
       </mesh>
       <mesh position={[-6, 4, 0]} rotation-y={Math.PI / 2} receiveShadow>
         <planeGeometry args={[8, 8]} />
-        <meshStandardMaterial color="#303239" {...mat} />
+        <meshStandardMaterial
+          color={anime ? "#a9a0bc" : "#303239"}
+          map={anime ? wallPaint : null}
+          {...mat}
+        />
       </mesh>
       <mesh position={[5.85, 4, 0]} rotation-y={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[8, 8]} />
         <meshStandardMaterial
-          color={RENDERING_INTENT.architecture.accentWallColor}
+          color={
+            anime
+              ? wallPaint
+                ? "#bdb3d0"
+                : "#69627a"
+              : RENDERING_INTENT.architecture.accentWallColor
+          }
+          map={anime ? wallPaint : null}
           roughness={RENDERING_INTENT.architecture.wallRoughness}
-          roughnessMap={accentWallGrain}
+          roughnessMap={anime ? null : accentWallGrain}
           metalness={0}
         />
       </mesh>
