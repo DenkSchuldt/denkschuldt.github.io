@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { useReflectedMaterial } from "../lighting/MaterialReflections";
-import { useActiveReality } from "../reality";
+import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "../reality";
 import { RENDERING_INTENT } from "../rendering/renderingIntent";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import {
@@ -411,6 +411,7 @@ function PolaroidPhoto({
   screenRef?: MutableRefObject<THREE.Mesh | null>;
 }) {
   const photo = useActiveReality(({ aboutPhoto }) => aboutPhoto ?? "/me-polaroid.jpg");
+  const blueprint = useActiveReality(({ id }) => id === "blueprint");
   const texture = useTexture(withSceneBasePath(photo));
   const workingSet = useWorkingSetStore();
   useEffect(() => {
@@ -467,7 +468,13 @@ function PolaroidPhoto({
       </RoundedBox>
       <mesh position={[0, 0.02, -POLAROID_PHOTO_Z_OFFSET]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[POLAROID_PHOTO_WIDTH, POLAROID_PHOTO_HEIGHT]} />
-        <meshBasicMaterial map={texture} toneMapped={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial
+          key={blueprint ? "blueprint" : "photo"}
+          name={blueprint ? BLUEPRINT_ART_MATERIAL : ""}
+          map={texture}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
       </mesh>
       <mesh ref={screenRef} visible={false} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[POLAROID_CARD_WIDTH, POLAROID_CARD_HEIGHT]} />

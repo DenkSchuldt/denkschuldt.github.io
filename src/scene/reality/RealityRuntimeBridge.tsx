@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 import { useRenderDemand } from "../runtime/render-scheduler";
 import { createAnimeMaterialPass } from "./animeMaterials";
-import { useActiveReality } from "./RealityProvider";
+import { BLUEPRINT_ART_MATERIAL, useActiveReality } from "./RealityProvider";
 
 import type { Reality } from "./RealityProvider";
 
@@ -96,6 +96,7 @@ function applyBlueprintPass(
     if (!mesh.isMesh) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     materials.forEach((material) => {
+      if (material.name === BLUEPRINT_ART_MATERIAL) return;
       const colored = material as ColoredMaterial;
       if (!colored.color) return;
       const hasPhotoMap = Boolean(colored.map);
@@ -159,7 +160,9 @@ function applyBlueprintPass(
   if (scene.background instanceof THREE.Color) addColor(scene.background, field);
   if (scene.fog) addColor(scene.fog.color, field);
   edgeLineCache.forEach((line) => {
-    line.visible = toBlueprint;
+    const material = (line.parent as THREE.Mesh | null)?.material;
+    const isArtwork = !Array.isArray(material) && material?.name === BLUEPRINT_ART_MATERIAL;
+    line.visible = toBlueprint && !isArtwork;
   });
   return entries;
 }
