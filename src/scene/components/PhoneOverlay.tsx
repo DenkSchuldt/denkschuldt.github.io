@@ -15,6 +15,7 @@ import type { Reality } from "../reality";
 
 const SCREEN_LOGICAL_WIDTH = 390;
 const SCREEN_LOGICAL_HEIGHT = 806;
+const REALITY_DIALOG_EXIT_MS = 200;
 
 export interface PhoneLatestPoem {
   slug: string;
@@ -205,6 +206,7 @@ export function PhoneOverlay({
   const workingSet = useWorkingSetStore();
   const overlayRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const dialogExitTimer = useRef<number | undefined>(undefined);
   const activeRealityButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogTitleId = useId();
   const shellRef = useRef<HTMLDivElement | null>(null);
@@ -232,10 +234,14 @@ export function PhoneOverlay({
       setPresent(true);
       return;
     }
+    window.clearTimeout(dialogExitTimer.current);
     dialogRef.current?.close();
+    dialogRef.current?.classList.remove("is-closing");
     const timer = window.setTimeout(() => setPresent(false), 480);
     return () => window.clearTimeout(timer);
   }, [visible]);
+
+  useEffect(() => () => window.clearTimeout(dialogExitTimer.current), []);
 
   useEffect(() => {
     if (!visible) return;
@@ -264,8 +270,30 @@ export function PhoneOverlay({
   const openRealityDialog = () => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open || !hold.permitsSelector()) return;
+    dialog.classList.remove("is-closing");
     dialog.showModal();
     activeRealityButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  const finishRealityDialogClose = () => {
+    window.clearTimeout(dialogExitTimer.current);
+    dialogExitTimer.current = undefined;
+    dialogRef.current?.close();
+    dialogRef.current?.classList.remove("is-closing");
+  };
+
+  const closeRealityDialog = () => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open || dialog.classList.contains("is-closing")) return false;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishRealityDialogClose();
+      return true;
+    }
+
+    dialog.classList.add("is-closing");
+    // Keep the native modal in the top layer until its exit animation completes.
+    dialogExitTimer.current = window.setTimeout(finishRealityDialogClose, REALITY_DIALOG_EXIT_MS);
+    return true;
   };
 
   if (!present) return null;
@@ -338,6 +366,7 @@ export function PhoneOverlay({
           <button
             type="button"
             aria-disabled={Boolean(hold.fracture)}
+            aria-haspopup="dialog"
             className={`denkos-notification denkos-notification-reality${hold.holding ? " is-holding" : ""}${hold.fracture ? " denkos-fracture-status" : ""}`}
             onClick={openRealityDialog}
             onContextMenu={(event) => event.preventDefault()}
@@ -379,6 +408,13 @@ export function PhoneOverlay({
         aria-labelledby={dialogTitleId}
         style={{ width: SCREEN_LOGICAL_WIDTH, height: SCREEN_LOGICAL_HEIGHT }}
         onKeyDown={(event) => event.stopPropagation()}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeRealityDialog();
+        }}
+        onAnimationEnd={(event) => {
+          if (event.animationName === "denkos-reality-card-out") finishRealityDialogClose();
+        }}
       >
         <div className="denkos-reality-card">
           <header className="denkos-reality-heading">
@@ -393,8 +429,7 @@ export function PhoneOverlay({
               className="denkos-reality-option"
               aria-pressed={activeReality.id === id}
               onClick={() => {
-                onSelectReality(id);
-                dialogRef.current?.close();
+                if (closeRealityDialog()) onSelectReality(id);
               }}
             >
               {label}
@@ -404,7 +439,7 @@ export function PhoneOverlay({
           <button
             type="button"
             className="denkos-reality-option denkos-reality-cancel"
-            onClick={() => dialogRef.current?.close()}
+            onClick={closeRealityDialog}
           >
             Cancel
           </button>
