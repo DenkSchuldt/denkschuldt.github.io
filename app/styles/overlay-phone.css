@@ -97,19 +97,23 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
+    background-color 180ms ease,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .denkos-notification:disabled {
   cursor: default;
   opacity: 1;
 }
-.denkos-notification:not(:disabled):hover {
-  background: rgba(30, 35, 41, 0.78);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .denkos-notification:not(:disabled):not([aria-disabled="true"]):hover {
+    background: rgba(30, 35, 41, 0.78);
+    transform: translateY(-1px);
+  }
 }
-.denkos-notification:not(:disabled):active {
+.denkos-notification:not(:disabled):not([aria-disabled="true"]):is(:active, .is-holding) {
+  background: rgba(45, 53, 62, 0.88);
   transform: scale(0.98);
+  transition-duration: 60ms;
 }
 .denkos-notification:focus-visible {
   outline: 2px solid rgba(238, 242, 246, 0.55);
@@ -241,6 +245,63 @@
   background: rgb(6 10 13 / 44%);
 }
 
+.denkos-reality-dialog[open]::backdrop {
+  animation: denkos-reality-backdrop-in 240ms ease-out both;
+}
+
+.denkos-reality-dialog[open] .denkos-reality-card {
+  animation: denkos-reality-card-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.denkos-reality-dialog.is-closing::backdrop {
+  animation: denkos-reality-backdrop-out 180ms ease-in both;
+}
+
+.denkos-reality-dialog.is-closing .denkos-reality-card {
+  pointer-events: none;
+  animation: denkos-reality-card-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes denkos-reality-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes denkos-reality-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes denkos-reality-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes denkos-reality-card-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
 .denkos-reality-card {
   width: 100%;
   overflow: hidden;
@@ -279,10 +340,27 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .denkos-reality-option[aria-pressed="true"] {
   background: rgb(160 202 255 / 12%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .denkos-reality-option:hover {
+    background: rgb(160 202 255 / 17%);
+  }
+}
+
+.denkos-reality-option:active {
+  background: rgb(160 202 255 / 25%);
+  transform: scale(0.985);
+  transition-duration: 50ms;
 }
 
 .denkos-reality-option:focus-visible {
@@ -349,10 +427,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .denkos-notification,
+  .denkos-reality-option,
+  .denkos-reality-dialog[open] .denkos-reality-card,
+  .denkos-reality-dialog[open]::backdrop,
   .denkos-notification-reality.is-holding .denkos-notification-icon,
   .denkos-fracture-glass path {
     animation: none;
     transition: none;
+  }
+
+  .denkos-notification:not(:disabled):not([aria-disabled="true"]):is(:hover, :active, .is-holding),
+  .denkos-reality-option:active {
+    transform: none;
   }
 }
 
