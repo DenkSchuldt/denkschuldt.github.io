@@ -33,7 +33,7 @@ export function Desk({
     }
     geometry.setAttribute("uv1", new THREE.BufferAttribute(uv, 2));
   }, []);
-  const { map, surface } = useSurfaceTextures("walnut");
+  const { map, surface, materialRef } = useSurfaceTextures("walnut");
   return (
     <group position={[0, 0, -1.5]}>
       <RoundedBox
@@ -45,6 +45,7 @@ export function Desk({
         receiveShadow
       >
         <meshStandardMaterial
+          ref={materialRef}
           key={`walnut:${Boolean(map)}:${Boolean(surface)}:${Boolean(contact)}`}
           color={map ? "#c7b7a4" : C.wood}
           map={map}

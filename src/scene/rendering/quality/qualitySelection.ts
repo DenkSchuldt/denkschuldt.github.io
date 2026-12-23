@@ -9,7 +9,6 @@ import type {
   RenderingQualityProfile,
 } from "./types.ts";
 
-export const QUALITY_PREFERENCE_STORAGE_KEY = "portfolio:rendering-quality:v1";
 export const isQualityProfileId = (value: unknown): value is QualityProfileId =>
   typeof value === "string" && value in RENDERING_QUALITY_PROFILES;
 export const parseQualityPreference = (value: unknown): QualityPreference =>
@@ -39,15 +38,7 @@ export function selectInitialQuality(input: {
   preference: QualityPreference;
   capabilities: PreliminaryCapabilities;
 }): QualitySelection {
-  const { diagnostics, preference, capabilities } = input;
-  if (capabilities.smartTv)
-    return {
-      profileId: "fallback",
-      reason: "smart-tv-capability",
-      signals: ["render-buffer<=1280x720"],
-      userForced: false,
-      adaptiveAllowed: false,
-    };
+  const { diagnostics, preference } = input;
   if (diagnostics.profile)
     return {
       profileId: diagnostics.profile,
@@ -60,38 +51,14 @@ export function selectInitialQuality(input: {
     return {
       profileId: preference,
       reason: "user-preference",
-      signals: [`stored=${preference}`],
+      signals: [`manual=${preference}`],
       userForced: true,
       adaptiveAllowed: false,
     };
-  const pixels = capabilities.estimatedPixelCount,
-    weakMemory = capabilities.deviceMemoryGb !== null && capabilities.deviceMemoryGb <= 4;
-  if (pixels > 4_000_000)
-    return {
-      profileId: capabilities.coarsePointer || capabilities.iosHint ? "mobile" : "balanced",
-      reason: "high-pixel-workload",
-      signals: [`estimatedPixels=${Math.round(pixels)}`],
-      userForced: false,
-      adaptiveAllowed: true,
-    };
-  if (capabilities.coarsePointer || capabilities.touchPoints > 1 || weakMemory)
-    return {
-      profileId: "mobile",
-      reason: "mobile-capability",
-      signals: [
-        `coarsePointer=${capabilities.coarsePointer}`,
-        `touchPoints=${capabilities.touchPoints}`,
-      ],
-      userForced: false,
-      adaptiveAllowed: true,
-    };
   return {
-    profileId: "ultra",
-    reason: capabilities.reducedMotion ? "reduced-motion" : "desktop-capability",
-    signals: [
-      `estimatedPixels=${Math.round(pixels)}`,
-      `reducedMotion=${capabilities.reducedMotion}`,
-    ],
+    profileId: "mobile",
+    reason: "mobile-default",
+    signals: ["preference=auto"],
     userForced: false,
     adaptiveAllowed: true,
   };
@@ -139,10 +106,41 @@ export function resolveFeatureFlags(
 export type ResolvedQualityFeatures = ReturnType<typeof resolveFeatureFlags>;
 
 export function preserveAdaptiveSelection(previous: QualitySelection, next: QualitySelection) {
+  if (next.reason === "mobile-default") return next;
   if (next.userForced || previous.reason !== "adaptive-performance") return next;
   // Resizing must not undo a downgrade already justified by sustained rendering load.
   return QUALITY_PROFILE_ORDER.indexOf(previous.profileId) >=
     QUALITY_PROFILE_ORDER.indexOf(next.profileId)
     ? previous
     : { ...next, reason: "adaptive-performance" as const };
+}
+
+// Keep the same pixel ceiling across adaptive profile changes.
+export function maximumAutoDpr(capabilities: PreliminaryCapabilities) {
+  const { viewportWidth, viewportHeight, devicePixelRatio, deviceMemoryGb } = capabilities;
+  const constrained =
+    capabilities.coarsePointer ||
+    capabilities.iosHint ||
+    capabilities.touchPoints > 1 ||
+    (deviceMemoryGb !== null && deviceMemoryGb <= 4);
+  const budget = constrained ? 2_073_600 : 3_686_400;
+  const area = Math.max(1, viewportWidth * viewportHeight);
+  return Math.min(Math.max(1, devicePixelRatio), Math.sqrt(budget / area));
+}
+
+export function resolveQualityDpr(
+  selection: QualitySelection,
+  capabilities: PreliminaryCapabilities,
+  override: number | null,
+  previous?: number,
+) {
+  const profile = RENDERING_QUALITY_PROFILES[selection.profileId];
+  const requested = override ?? capabilities.devicePixelRatio;
+  const preferred = resolveDrawingBufferDpr(profile, capabilities, requested);
+  if (capabilities.smartTv || selection.userForced || override !== null) return preferred;
+  return Math.min(
+    preferred,
+    maximumAutoDpr(capabilities),
+    Math.max(profile.renderer.dprMin, previous ?? preferred),
+  );
 }

@@ -351,7 +351,7 @@ export function Scene({
       {effectsReady && qualityFeatures.postProcessing && renderIsolation.postProcessing && (
         <Suspense fallback={null}>
           <CinematicEffects
-            s={s}
+            focusDistance={s.focusDistance}
             focusRef={focusRef}
             readingMode={
               cameraSystem.selectedScene === "about" ||

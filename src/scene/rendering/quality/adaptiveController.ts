@@ -70,7 +70,10 @@ export function evaluateAdaptiveDpr(state: AdaptiveState, input: AdaptiveInput):
   let target = state.currentDpr,
     reason: QualityChangeReason | null = null;
   if (poor && profile.runtime.allowAutomaticDowngrade) {
-    target = nextLevel(profile.renderer.dprLevels, state.currentDpr, -1);
+    target = Math.min(
+      state.currentDpr,
+      nextLevel(profile.renderer.dprLevels, state.currentDpr, -1),
+    );
     reason = "sustained-poor-frames";
   } else if (stable && profile.runtime.allowAutomaticUpgrade) {
     target = Math.min(
@@ -80,7 +83,10 @@ export function evaluateAdaptiveDpr(state: AdaptiveState, input: AdaptiveInput):
     reason = "sustained-stable-frames";
   }
   const nextProfileId =
-    poor && profile.runtime.allowAutomaticDowngrade && state.currentDpr <= profile.renderer.dprMin
+    poor &&
+    profile.id !== "mobile" &&
+    profile.runtime.allowAutomaticDowngrade &&
+    state.currentDpr <= profile.renderer.dprMin
       ? (QUALITY_PROFILE_ORDER[QUALITY_PROFILE_ORDER.indexOf(profile.id) + 1] ?? null)
       : null;
   if ((target === state.currentDpr && !nextProfileId) || !reason)

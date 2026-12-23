@@ -1,10 +1,13 @@
 "use client";
 
+import { useCallback } from "react";
+
 import * as THREE from "three";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { useActiveReality } from "../reality/RealityProvider";
 import { useRenderingQuality } from "../rendering/quality";
+import { useRenderDemand } from "../runtime/render-scheduler";
 import { useOwnedTexture } from "../runtime/working-set";
 
 interface SurfaceTextureOptions {
@@ -63,5 +66,13 @@ export function useSurfaceTextures(name: SurfaceTextureOptions["name"]) {
     detailed && !anime,
     CONFIGURATIONS[name].surface,
   );
-  return { map, surface };
+  // A keyed surface replaces its material after the loader reports readiness.
+  const demand = useRenderDemand(`surface:${name}`);
+  const materialRef = useCallback(
+    (material: THREE.MeshStandardMaterial | null) => {
+      if (material) demand.invalidate("asset-ready");
+    },
+    [demand],
+  );
+  return { map, surface, materialRef };
 }

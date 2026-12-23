@@ -6,7 +6,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { useRenderingQuality } from "../rendering/quality/QualityProvider";
-import { useRenderDemand } from "../runtime/render-scheduler";
+import { useRenderDemand, useRenderScheduler } from "../runtime/render-scheduler";
+import { useWorkingSet } from "../runtime/working-set/WorkingSetProvider";
+
 import { createAbyssMaterialPass } from "./abyssMaterials";
 import { createAnimeMaterialPass } from "./animeMaterials";
 import { createFractureMaterialPass } from "./fractureMaterials";
@@ -216,6 +218,10 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
     );
   }, [realityId, scene, renderDemand]);
 
+  // Suspense can mount artwork after the initial reality change.
+  const surfaceRevision = useRenderScheduler((state) => state.shadowRevision);
+  const posters = useWorkingSet(({ resources }) => resources["wall-images"]);
+  const polaroid = useWorkingSet(({ resources }) => resources["polaroid-photo"]);
   const abyssPass = useRef<ReturnType<typeof createAbyssMaterialPass> | null>(null);
   useLayoutEffect(() => {
     if (realityId !== "abyss") return;
@@ -239,8 +245,8 @@ export function RealityRuntimeBridge({ revision }: { revision: string }) {
     };
   }, [realityId, renderDemand, scene, smartTv]);
   useLayoutEffect(() => {
-    if (abyssPass.current?.sync(scene)) renderDemand.invalidate("reality-transition");
-  }, [realityId, revision, renderDemand, scene]);
+    if (abyssPass.current?.sync(scene)) renderDemand.invalidate("projection-sync");
+  }, [realityId, revision, renderDemand, scene, posters, polaroid, surfaceRevision]);
 
   const fracturePass = useRef<ReturnType<typeof createFractureMaterialPass> | null>(null);
   useLayoutEffect(() => {

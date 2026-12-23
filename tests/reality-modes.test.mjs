@@ -6,7 +6,10 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene, Text
 import { createAnimeMaterialPass } from "../src/scene/reality/animeMaterials.ts";
 import { createFractureMaterialPass } from "../src/scene/reality/fractureMaterials.ts";
 import { PORTRAIT_FRAMES } from "../src/scene/reality/portraitRegistration.ts";
-import { REALITY_INVARIANT_MATERIAL } from "../src/scene/reality/realitySurface.ts";
+import {
+  fadingOpaqueMaterials,
+  REALITY_INVARIANT_MATERIAL,
+} from "../src/scene/reality/realitySurface.ts";
 
 test("Anime styles shared surfaces once and leaves unlit screens untouched", () => {
   const geometry = new BoxGeometry();
@@ -193,4 +196,66 @@ test("Fracture incorporates the fifth reality and preserves portrait registratio
   assert.match(shader.fragmentShader, /#define FRACTURE_ABYSS/);
   pass.dispose();
   for (const resource of [geometry, basic, anime, blueprint, abyss]) resource.dispose();
+});
+
+test("Abyss shares the room clock with late artwork and paper, leaving transparent hints intact", async () => {
+  const { createAbyssMaterialPass } = await import("../src/scene/reality/abyssMaterials.ts");
+  const scene = new Scene();
+  const geometry = new BoxGeometry();
+  const paper = new MeshBasicMaterial({ toneMapped: false });
+  const artwork = new MeshBasicMaterial({ map: new Texture(), toneMapped: false });
+  const hint = new MeshBasicMaterial({ transparent: true });
+  const original = artwork.onBeforeCompile;
+  const pass = createAbyssMaterialPass(false);
+  scene.add(new Mesh(geometry, paper), new Mesh(geometry, hint));
+  pass.sync(scene);
+  assert.equal(hint.onBeforeCompile, original);
+  const poster = new Mesh(geometry, artwork);
+  scene.add(poster);
+  assert.equal(pass.sync(scene), true);
+  const clocks = [paper, artwork].map((material) => {
+    const shader = {
+      uniforms: {},
+      vertexShader: "#include <project_vertex>",
+      fragmentShader: "#include <tonemapping_fragment>",
+    };
+    material.onBeforeCompile(shader, null);
+    assert.match(shader.fragmentShader, /caustic/);
+    return shader.uniforms.abyssTime;
+  });
+  pass.tick(4);
+  assert.equal(clocks[0], clocks[1]);
+  assert.equal(clocks[0].value, 4);
+  scene.remove(poster);
+  pass.sync(scene);
+  assert.equal(artwork.onBeforeCompile, original);
+  pass.dispose();
+  assert.equal(paper.onBeforeCompile, original);
+  for (const resource of [geometry, paper, artwork.map, artwork, hint]) resource.dispose();
+});
+
+test("Abyss keeps reflections on the Poems screen during fade-in and after remount", async () => {
+  const { createAbyssMaterialPass } = await import("../src/scene/reality/abyssMaterials.ts");
+  const scene = new Scene();
+  const pass = createAbyssMaterialPass(false);
+  const geometry = new BoxGeometry();
+  for (let visit = 0; visit < 2; visit++) {
+    const screen = new MeshStandardMaterial({ transparent: true, opacity: 0, color: 0x010203 });
+    const original = screen.onBeforeCompile;
+    const tablet = new Mesh(geometry, screen);
+    fadingOpaqueMaterials.add(screen);
+    scene.add(tablet);
+    assert.equal(pass.sync(scene), true);
+    assert.notEqual(screen.onBeforeCompile, original);
+    screen.opacity = 1;
+    screen.transparent = false;
+    assert.equal(pass.sync(scene), false);
+    fadingOpaqueMaterials.delete(screen);
+    scene.remove(tablet);
+    pass.sync(scene);
+    assert.equal(screen.onBeforeCompile, original);
+    screen.dispose();
+  }
+  pass.dispose();
+  geometry.dispose();
 });
