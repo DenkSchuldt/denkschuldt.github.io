@@ -781,7 +781,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
               <MeasuredRuntimeFrameBridge runtime={runtime} paused={poemReaderOpen} />
               <PerformanceProbe />
               <QualityRuntimeBridge
-                transitioning={cameraSystem.cameraState.current.isTransitioning}
+                cameraState={cameraSystem.cameraState}
                 overlayChanging={
                   poemReaderOpen || cameraSystem.selectedFocusCollection === "certificates"
                 }

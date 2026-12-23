@@ -123,7 +123,7 @@ export function Room({ mobile = false }: { mobile?: boolean }) {
     anime,
     configureWallPaint,
   );
-  const { map: floorMap, surface: floorSurface } = useSurfaceTextures("floor");
+  const { map: floorMap, surface: floorSurface, materialRef } = useSurfaceTextures("floor");
   const backWallGrain = useWallGrainTexture(18, 8);
   const accentWallGrain = useWallGrainTexture(8, 8);
   return (
@@ -131,6 +131,7 @@ export function Room({ mobile = false }: { mobile?: boolean }) {
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[18, 15]} />
         <meshStandardMaterial
+          ref={materialRef}
           key={`floor:${Boolean(floorMap)}:${Boolean(floorSurface)}`}
           color={floorMap ? (anime ? "#ddd1c6" : "#b6afa2") : C.floor}
           map={floorMap}

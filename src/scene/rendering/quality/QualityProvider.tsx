@@ -15,9 +15,8 @@ import { getRenderingQualityProfile } from "./profiles";
 import {
   parseDiagnosticQualityOverrides,
   parseQualityPreference,
-  QUALITY_PREFERENCE_STORAGE_KEY,
-  resolveDrawingBufferDpr,
   resolveFeatureFlags,
+  resolveQualityDpr,
   selectInitialQuality,
   preserveAdaptiveSelection,
 } from "./qualitySelection";
@@ -47,15 +46,13 @@ export interface QualitySnapshot {
 export class RenderingQualityStore {
   private listeners = new Set<() => void>();
   private snapshot: QualitySnapshot;
-  constructor(search = "", storedPreference: unknown = "auto") {
+  constructor(search = "") {
     const preliminary = detectPreliminaryCapabilities(),
       diagnostics = parseDiagnosticQualityOverrides(search),
-      preference = parseQualityPreference(storedPreference);
+      preference: QualityPreference = "auto";
     const selection = selectInitialQuality({ diagnostics, preference, capabilities: preliminary }),
       profile = getRenderingQualityProfile(selection.profileId);
-    const requested =
-      diagnostics.dpr ?? Math.min(preliminary.devicePixelRatio, profile.renderer.dprMax);
-    const dpr = resolveDrawingBufferDpr(profile, preliminary, requested);
+    const dpr = resolveQualityDpr(selection, preliminary, diagnostics.dpr);
     this.snapshot = {
       preference,
       selection,
@@ -87,10 +84,11 @@ export class RenderingQualityStore {
         capabilities: this.snapshot.preliminary,
       }),
       profile = getRenderingQualityProfile(selection.profileId);
-    const requested =
-      this.snapshot.diagnostics.dpr ??
-      Math.min(this.snapshot.preliminary.devicePixelRatio, profile.renderer.dprMax);
-    const dpr = resolveDrawingBufferDpr(profile, this.snapshot.preliminary, requested);
+    const dpr = resolveQualityDpr(
+      selection,
+      this.snapshot.preliminary,
+      this.snapshot.diagnostics.dpr,
+    );
     this.commit({
       preference,
       selection,
@@ -98,9 +96,6 @@ export class RenderingQualityStore {
       features: resolveFeatureFlags(profile.id, this.snapshot.diagnostics),
       adaptive: createAdaptiveState(dpr, performance.now()),
     });
-    try {
-      localStorage.setItem(QUALITY_PREFERENCE_STORAGE_KEY, preference);
-    } catch {}
   }
   setCapabilities(capabilities: RenderingCapabilitySnapshot) {
     if (!this.snapshot.capabilities) this.commit({ capabilities });
@@ -132,10 +127,11 @@ export class RenderingQualityStore {
         }),
       ),
       profile = getRenderingQualityProfile(selection.profileId);
-    const dpr = resolveDrawingBufferDpr(
-      profile,
+    const dpr = resolveQualityDpr(
+      selection,
       preliminary,
-      Math.min(preliminary.devicePixelRatio, this.snapshot.adaptive.currentDpr),
+      this.snapshot.diagnostics.dpr,
+      this.snapshot.adaptive.currentDpr,
     );
     this.commit({
       preliminary,
@@ -159,13 +155,7 @@ export class RenderingQualityStore {
 const QualityContext = createContext<RenderingQualityStore | null>(null);
 export function QualityProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(
-    () =>
-      new RenderingQualityStore(
-        typeof window === "undefined" ? "" : window.location.search,
-        typeof window === "undefined"
-          ? "auto"
-          : localStorage.getItem(QUALITY_PREFERENCE_STORAGE_KEY),
-      ),
+    () => new RenderingQualityStore(typeof window === "undefined" ? "" : window.location.search),
   );
   return <QualityContext.Provider value={store}>{children}</QualityContext.Provider>;
 }

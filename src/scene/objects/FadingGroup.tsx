@@ -6,6 +6,7 @@ import * as THREE from "three";
 
 import { useRuntimeTask } from "@denk/cinematic-navigation/react";
 
+import { fadingOpaqueMaterials } from "../reality/realitySurface";
 import { useRenderDemand } from "../runtime/render-scheduler";
 
 import type { ReactNode } from "react";
@@ -58,6 +59,7 @@ export function FadingGroup({ children, duration = 0.42, id, visible }: FadingGr
       materials.forEach((material) => {
         if (seenMaterials.has(material)) return;
         seenMaterials.add(material);
+        if (!material.transparent) fadingOpaqueMaterials.add(material);
         materialStates.push({
           material,
           opacity: material.opacity,
@@ -68,16 +70,21 @@ export function FadingGroup({ children, duration = 0.42, id, visible }: FadingGr
     });
     materialStatesRef.current = materialStates;
     applyOpacity(materialStates, opacityRef.current);
+    demand.invalidate("working-set-change");
 
     return () => {
       restoreMaterials(materialStates);
       materialStatesRef.current = [];
     };
-  }, [isMounted]);
+  }, [demand, isMounted]);
 
   const updateFade = useCallback(
     ({ delta }: { delta: number }) => {
       const target = targetOpacityRef.current;
+      if (opacityRef.current === target) {
+        if (isMounted && target === 0) setIsMounted(false);
+        return;
+      }
       const nextOpacity = THREE.MathUtils.damp(
         opacityRef.current,
         target,
@@ -89,7 +96,7 @@ export function FadingGroup({ children, duration = 0.42, id, visible }: FadingGr
 
       if (target === 0 && opacityRef.current === 0) setIsMounted(false);
     },
-    [duration],
+    [duration, isMounted],
   );
 
   useRuntimeTask({
@@ -110,14 +117,18 @@ function fadeDamping(duration: number) {
 function applyOpacity(states: readonly MaterialFadeState[], opacity: number) {
   states.forEach((state) => {
     state.material.opacity = state.opacity * opacity;
-    state.material.transparent = state.transparent || opacity < 1;
-    state.material.depthWrite = opacity === 1 ? state.depthWrite : false;
-    state.material.needsUpdate = true;
+    const transparent = state.transparent || opacity < 1;
+    if (state.material.transparent !== transparent) {
+      state.material.transparent = transparent;
+      state.material.needsUpdate = true;
+    }
+    state.material.depthWrite = opacity === 1 && state.depthWrite;
   });
 }
 
 function restoreMaterials(states: readonly MaterialFadeState[]) {
   states.forEach((state) => {
+    fadingOpaqueMaterials.delete(state.material);
     state.material.opacity = state.opacity;
     state.material.transparent = state.transparent;
     state.material.depthWrite = state.depthWrite;

@@ -9,19 +9,18 @@ import { useRenderDemand, useRenderSchedulerStore } from "../../runtime/render-s
 import { evaluateAdaptiveDpr } from "./adaptiveController";
 import { captureRenderingCapabilities, detectPreliminaryCapabilities } from "./capabilityDetection";
 import { ActiveFrameSamples } from "./frameSamples";
+import { maximumAutoDpr } from "./qualitySelection";
 import { useQualityStore } from "./QualityProvider";
 
+import type { RefObject } from "react";
 import type { FrameHealthSummary } from "./types";
 
 interface QualityRuntimeBridgeProps {
-  transitioning: boolean;
+  cameraState: RefObject<{ isTransitioning: boolean }>;
   overlayChanging: boolean;
 }
 
-export function QualityRuntimeBridge({
-  transitioning,
-  overlayChanging,
-}: QualityRuntimeBridgeProps) {
+export function QualityRuntimeBridge({ cameraState, overlayChanging }: QualityRuntimeBridgeProps) {
   const store = useQualityStore();
   const scheduler = useRenderSchedulerStore();
   const { gl, setDpr, size } = useThree();
@@ -73,7 +72,7 @@ export function QualityRuntimeBridge({
     lastEvaluation.current = now;
     const health: FrameHealthSummary = {
       ...samples.current.summarize(snapshot.profile.runtime.targetFrameMs),
-      transitioning,
+      transitioning: cameraState.current.isTransitioning,
       visible,
       overlayChanging,
       warmingUp,
@@ -82,8 +81,11 @@ export function QualityRuntimeBridge({
       now,
       health,
       profile: snapshot.profile,
-      autoMode: snapshot.preference === "auto" && !snapshot.selection.userForced,
-      maximumDpr: Math.max(1, snapshot.preliminary.devicePixelRatio),
+      autoMode:
+        snapshot.preference === "auto" &&
+        !snapshot.selection.userForced &&
+        snapshot.diagnostics.dpr === null,
+      maximumDpr: maximumAutoDpr(snapshot.preliminary),
     });
     store.applyAdaptiveDecision(result);
     if (result.nextDpr !== null || result.nextProfileId !== null) {

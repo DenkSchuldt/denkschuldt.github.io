@@ -15,10 +15,18 @@ import {
   useDestinationWorkingSet,
   useOwnedTextures,
 } from "../runtime/working-set";
+
+import { StaticBoxes } from "./StaticBoxes";
 import { CERTIFICATES, CERTIFICATE_LAYOUT } from "./certificates";
 import { useFeatureSettleLease, useMeasuredRuntimeTask } from "./runtimeHooks";
 
 import type { CertificateRecord } from "./certificates";
+
+const SHELF_TRIM = [-1.78, -0.89, 0, 0.89, 1.78].map((y) => [0, y, 0.382] as const);
+const SHELF_FEET = [
+  [-1.18, -1.91, 0.04],
+  [1.18, -1.91, 0.04],
+] as const;
 
 const CERTIFICATE_THUMBNAILS = CERTIFICATES.map(({ image }) =>
   withSceneBasePath(`/certificates/thumbs/${image.replace(/\.[^.]+$/, ".jpg")}`),
@@ -625,18 +633,19 @@ export function Shelf({
             <meshStandardMaterial color={index ? "#2d2019" : "#3a281e"} roughness={0.7} />
           </RoundedBox>
         ))}
-        {[-1.18, 1.18].map((x) => (
-          <mesh key={x} position={[x, -1.91, 0.04]} castShadow>
-            <boxGeometry args={[0.14, 0.28, 0.54]} />
-            <meshStandardMaterial color="#271b15" roughness={0.76} />
-          </mesh>
-        ))}
-        {[-1.78, -0.89, 0, 0.89, 1.78].map((y) => (
-          <mesh key={y} position={[0, y, 0.382]}>
-            <boxGeometry args={[2.46, 0.016, 0.018]} />
-            <meshStandardMaterial color="#493023" roughness={0.72} />
-          </mesh>
-        ))}
+        <StaticBoxes
+          positions={SHELF_FEET}
+          size={[0.14, 0.28, 0.54]}
+          color="#271b15"
+          roughness={0.76}
+          castShadow
+        />
+        <StaticBoxes
+          positions={SHELF_TRIM}
+          size={[2.46, 0.016, 0.018]}
+          color="#493023"
+          roughness={0.72}
+        />
         {localLightingRelevant && <ShelfPracticalLighting illuminated={illuminated} />}
         <ShelfDecor />
       </group>

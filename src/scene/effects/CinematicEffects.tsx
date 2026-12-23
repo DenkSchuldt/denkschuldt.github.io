@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
 
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -27,6 +27,12 @@ import type { RenderingQualityProfile, ResolvedQualityFeatures } from "../render
 
 function ManagedEffectComposer({ children }: { children: ReactNode }) {
   const composerRef = useRef<PostprocessingEffectComposer | null>(null);
+  const size = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
+  // The wrapper watches CSS size only. A DPR-only change also resizes GPU targets.
+  useLayoutEffect(() => {
+    composerRef.current?.setSize(size.width, size.height);
+  }, [dpr, size]);
   useEffect(() => {
     const composer = composerRef.current;
     return () => composer?.dispose();
@@ -38,15 +44,15 @@ function ManagedEffectComposer({ children }: { children: ReactNode }) {
   );
 }
 
-export default function CinematicEffects({
-  s,
+function CinematicEffects({
+  focusDistance,
   focusRef,
   readingMode,
   isolation,
   profile,
   features,
 }: {
-  s: SceneSettings;
+  focusDistance: SceneSettings["focusDistance"];
   focusRef: React.MutableRefObject<number>;
   readingMode: boolean;
   isolation: RenderIsolationState;
@@ -60,6 +66,7 @@ export default function CinematicEffects({
   const anime = reality === "anime";
   const renderDemand = useRenderDemand("cinematic-effects"),
     scheduler = useRenderSchedulerStore();
+  const showLensEffects = !readingMode && !blueprint && !anime;
   const composerActive = isolation.postProcessing && features.postProcessing;
   useLayoutEffect(() => {
     if (!composerActive) gl.autoClear = true;
@@ -96,18 +103,18 @@ export default function CinematicEffects({
           halfRes={profile.postprocessing.ao.halfResolution}
         />
       ) : null}
-      {features.depthOfField && !anime ? (
+      {showLensEffects && features.depthOfField ? (
         <DepthOfField
           ref={dof}
-          focusDistance={s.focusDistance}
+          focusDistance={focusDistance}
           focalLength={profile.postprocessing.dof.focalLength}
-          bokehScale={readingMode || blueprint ? 0 : profile.postprocessing.dof.bokehScale}
+          bokehScale={profile.postprocessing.dof.bokehScale}
           height={profile.postprocessing.dof.height}
         />
       ) : null}
-      {isolation.bloom && features.bloom && !anime ? (
+      {showLensEffects && isolation.bloom && features.bloom ? (
         <Bloom
-          intensity={readingMode || blueprint ? 0 : profile.postprocessing.bloom.intensity}
+          intensity={profile.postprocessing.bloom.intensity}
           luminanceThreshold={profile.postprocessing.bloom.luminanceThreshold}
           luminanceSmoothing={profile.postprocessing.bloom.luminanceSmoothing}
           mipmapBlur={profile.postprocessing.bloom.mipmapBlur}
@@ -129,3 +136,6 @@ export default function CinematicEffects({
     </ManagedEffectComposer>
   );
 }
+
+// A new children array makes the composer rebuild every effect pass.
+export default memo(CinematicEffects);

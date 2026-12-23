@@ -10,6 +10,7 @@ import {
 } from "../rendering/renderingIntent";
 
 import { CachedContactShadows } from "./CachedContactShadows";
+import { useCachedSunShadow } from "./useCachedSunShadow";
 
 import type { RenderingQualityProfile, ResolvedQualityFeatures } from "../rendering/quality";
 
@@ -84,15 +85,17 @@ export function Lighting({
   if (abyss) {
     keyColor = "#73ebe1";
     keyIntensity = sun * 0.62;
-    deskColor = "#ffb96f";
-    deskIntensity = desk * 0.48;
+    deskColor = "#98dfd5";
+    deskIntensity = desk * 0.08;
   }
   const directionalShadows =
     shadowsEnabled && features.allShadows && features.directionalShadow && !blueprint;
+  const sunRef = useCachedSunShadow(directionalShadows, profile.shadows.directionalMapSize);
   return (
     <>
       {fillEnabled && <hemisphereLight name="hemisphere-fill" args={fillArgs} />}
       <directionalLight
+        ref={sunRef}
         key={`sun-key:${profile.shadows.directionalMapSize}`}
         name="sun-key"
         position={RENDERING_INTENT.lighting.sunPosition}

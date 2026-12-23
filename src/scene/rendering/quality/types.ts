@@ -3,11 +3,7 @@ export type QualityPreference = "auto" | Exclude<QualityProfileId, "fallback">;
 export type QualitySelectionReason =
   | "diagnostic-override"
   | "user-preference"
-  | "reduced-motion"
-  | "high-pixel-workload"
-  | "mobile-capability"
-  | "smart-tv-capability"
-  | "desktop-capability"
+  | "mobile-default"
   | "adaptive-performance"
   | "safe-fallback";
 export type QualityChangeReason =

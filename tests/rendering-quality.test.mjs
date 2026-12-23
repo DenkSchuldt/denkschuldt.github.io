@@ -12,6 +12,8 @@ import {
 } from "../src/scene/rendering/quality/profiles.ts";
 import {
   parseDiagnosticQualityOverrides,
+  maximumAutoDpr,
+  resolveQualityDpr,
   parseQualityPreference,
   resolveDrawingBufferDpr,
   resolveFeatureFlags,
@@ -77,30 +79,37 @@ test("reduced motion stays independent from graphical capability", () => {
     preference: "auto",
     capabilities: { ...capabilities, reducedMotion: true },
   });
-  assert.equal(selection.profileId, "ultra");
-  assert.equal(selection.reason, "reduced-motion");
+  assert.equal(selection.profileId, "mobile");
+  assert.equal(selection.reason, "mobile-default");
 });
 
-test("pixel workload and mobile signals can select lower initial profiles", () => {
-  assert.equal(
-    selectInitialQuality({
+test("auto starts on mobile across desktop, high resolution and touch displays", () => {
+  for (const overrides of [
+    {},
+    { estimatedPixelCount: 5_000_000 },
+    { coarsePointer: true },
+    { hardwareConcurrency: 32, deviceMemoryGb: 32 },
+  ]) {
+    const selection = selectInitialQuality({
       diagnostics,
       preference: "auto",
-      capabilities: { ...capabilities, estimatedPixelCount: 5_000_000 },
-    }).profileId,
-    "balanced",
-  );
-  assert.equal(
-    selectInitialQuality({
-      diagnostics,
-      preference: "auto",
-      capabilities: { ...capabilities, coarsePointer: true },
-    }).profileId,
-    "mobile",
-  );
+      capabilities: { ...capabilities, ...overrides },
+    });
+    assert.equal(selection.profileId, "mobile");
+    assert.equal(selection.adaptiveAllowed, true);
+    assert.equal(selection.userForced, false);
+    assert.equal(resolveFeatureFlags(selection.profileId, diagnostics).depthOfField, false);
+    assert.equal(
+      preserveAdaptiveSelection(
+        { ...selection, profileId: "fallback", reason: "adaptive-performance" },
+        selection,
+      ).profileId,
+      "mobile",
+    );
+  }
 });
 
-test("TVs start at the lightweight 3D profile without affecting handhelds", () => {
+test("TVs use Mobile with the 720p drawing buffer limit", () => {
   for (const agent of [
     "Mozilla/5.0 (SMART-TV; Linux; Tizen 10.0) SamsungBrowser/9.0 TV Safari/537.36",
     "Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/132.0.0.0 Safari/537.36 WebAppManager",
@@ -117,14 +126,14 @@ test("TVs start at the lightweight 3D profile without affecting handhelds", () =
     smartTv: true,
   };
   const selection = selectInitialQuality({
-    diagnostics: parseDiagnosticQualityOverrides("?perfProfile=ultra"),
-    preference: "ultra",
+    diagnostics,
+    preference: "auto",
     capabilities: tv,
   });
-  assert.equal(selection.profileId, "fallback");
-  assert.equal(selection.reason, "smart-tv-capability");
-  assert.equal(selection.adaptiveAllowed, false);
-  const profile = RENDERING_QUALITY_PROFILES.fallback;
+  assert.equal(selection.profileId, "mobile");
+  assert.equal(selection.reason, "mobile-default");
+  assert.equal(selection.adaptiveAllowed, true);
+  const profile = RENDERING_QUALITY_PROFILES[selection.profileId];
   const dpr = resolveDrawingBufferDpr(profile, tv, 2);
   assert.equal(tv.viewportWidth * dpr, 1280);
   assert.equal(tv.viewportHeight * dpr, 720);
@@ -307,7 +316,7 @@ test("sustained load at minimum DPR steps down effects after the transition", ()
     ["ultra", "high"],
     ["high", "balanced"],
     ["balanced", "mobile"],
-    ["mobile", "fallback"],
+    ["mobile", null],
   ]) {
     const state = createAdaptiveState(1, 0);
     const profile = RENDERING_QUALITY_PROFILES[from];
@@ -325,6 +334,11 @@ test("sustained load at minimum DPR steps down effects after the transition", ()
     assert.equal(evaluateAdaptiveDpr(state, { ...input, autoMode: false }).nextProfileId, null);
     const result = evaluateAdaptiveDpr(state, input);
     assert.equal(result.nextProfileId, to);
+    if (from === "mobile") {
+      assert.equal(result.nextDpr, null);
+      assert.equal(result.state.history.length, 0);
+      continue;
+    }
     assert.equal(result.state.history.at(-1).kind, "profile");
     assert.equal(evaluateAdaptiveDpr(result.state, { ...input, now: 7000 }).nextProfileId, null);
   }
@@ -341,7 +355,49 @@ test("resize preserves adaptive degradation but honors explicit user profiles", 
   });
   const resized = preserveAdaptiveSelection({ ...degraded, profileId: "high" }, mobile);
   assert.equal(preserveAdaptiveSelection(resized, initial).profileId, "mobile");
-  assert.equal(preserveAdaptiveSelection(degraded, mobile).reason, "adaptive-performance");
+  assert.equal(preserveAdaptiveSelection(degraded, mobile).reason, "mobile-default");
   const forced = selectInitialQuality({ diagnostics, preference: "high", capabilities });
   assert.equal(preserveAdaptiveSelection(degraded, forced).profileId, "high");
+});
+
+test("low memory takes precedence over 4K and the automatic pixel cap survives downgrades", () => {
+  const display = {
+    ...capabilities,
+    viewportWidth: 3840,
+    viewportHeight: 2160,
+    devicePixelRatio: 1,
+    estimatedPixelCount: 8294400,
+    deviceMemoryGb: 4,
+  };
+  const selection = selectInitialQuality({
+    diagnostics,
+    preference: "auto",
+    capabilities: display,
+  });
+  assert.equal(selection.profileId, "mobile");
+  const dpr = resolveQualityDpr(selection, display, null);
+  assert.equal(dpr, 0.5);
+  assert.equal(resolveQualityDpr(selection, display, null, 1), dpr);
+  const result = evaluateAdaptiveDpr(createAdaptiveState(dpr, 0), {
+    profile: RENDERING_QUALITY_PROFILES.mobile,
+    autoMode: true,
+    now: 6000,
+    health: health({ p95FrameMs: 50 }),
+    maximumDpr: maximumAutoDpr(display),
+  });
+  assert.equal(result.nextProfileId, null);
+  assert.equal(result.state.currentDpr, dpr);
+  assert.equal(resolveQualityDpr({ ...selection, userForced: true }, display, null), 1);
+});
+
+test("automatic desktop quality limits high resolution and uncertain hardware", () => {
+  const display = { ...capabilities, deviceMemoryGb: null };
+  const selection = selectInitialQuality({
+    diagnostics,
+    preference: "auto",
+    capabilities: display,
+  });
+  assert.equal(selection.profileId, "mobile");
+  assert.equal(maximumAutoDpr({ ...display, viewportWidth: 3840, viewportHeight: 2160 }), 2 / 3);
+  assert.equal(resolveQualityDpr(selection, display, 1.25), 1.25);
 });

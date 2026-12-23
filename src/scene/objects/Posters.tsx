@@ -1,12 +1,16 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
-import { RoundedBox, useTexture } from "@react-three/drei";
-import * as THREE from "three";
+import { RoundedBox } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
 
 import { withSceneBasePath } from "../camera/sceneRoutes";
 import { BLUEPRINT_ART_MATERIAL, useActiveReality, useRealityFracture } from "../reality";
+import { useWorkingSetStore } from "../runtime/working-set";
+
+import { PosterTextureLoader } from "./PosterTextureLoader";
+import { StaticBoxes } from "./StaticBoxes";
 
 const WALL_POSTERS = ["arrival", "her", "interstellar", "matrix"];
 const WALL_IMAGES = WALL_POSTERS.map((name) =>
@@ -23,13 +27,6 @@ const BLUEPRINT_WALL_IMAGES = WALL_POSTERS.map((name) =>
 const ABYSS_WALL_IMAGES = WALL_POSTERS.map((name) =>
   withSceneBasePath(`/realities/abyss/wall-${name}.webp`),
 );
-
-const FRACTURE_WALL_IMAGES = [
-  ...WALL_IMAGES,
-  ...ANIME_WALL_IMAGES,
-  ...BLUEPRINT_WALL_IMAGES,
-  ...ABYSS_WALL_IMAGES,
-];
 
 const FRAME_POSITIONS: Record<"row" | "grid", readonly [number, number][]> = {
   row: [
@@ -61,20 +58,17 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
       abyss: ABYSS_WALL_IMAGES,
     }[reality as "blueprint" | "anime" | "abyss"] ?? WALL_IMAGES;
   const abyss = reality === "abyss";
-  const textures = useTexture(images);
-  textures.forEach((texture) => {
-    const { width, height } = texture.image as HTMLImageElement;
-    const sourceAspect = width / height;
-    const frameAspect = 1.18 / 0.67;
-    texture.colorSpace = THREE.SRGBColorSpace;
-    if (sourceAspect > frameAspect) {
-      texture.repeat.set(frameAspect / sourceAspect, 1);
-      texture.offset.set((1 - texture.repeat.x) / 2, 0);
-    } else {
-      texture.repeat.set(1, sourceAspect / frameAspect);
-      texture.offset.set(0, (1 - texture.repeat.y) / 2);
-    }
-  });
+  const textures = useLoader(PosterTextureLoader, images);
+  const workingSet = useWorkingSetStore();
+  useEffect(() => {
+    const pixels = textures.reduce((sum, { image }) => sum + image.width * image.height, 0);
+    workingSet.resourceEvent("prepare-end", "wall-images", {
+      status: "resident",
+      cache: "shared-loader",
+      estimatedDecodedBytes: Math.round((pixels * 4 * 4) / 3),
+    });
+  }, [textures, workingSet]);
+
   return (
     <>
       {positions.map(([x, y], i) => (
@@ -92,11 +86,11 @@ function PosterImages({ positions }: { positions: readonly [number, number][] })
 }
 
 function FracturePosterImages({ positions }: { positions: readonly [number, number][] }) {
-  const textures = useTexture(FRACTURE_WALL_IMAGES);
-  const count = WALL_POSTERS.length;
-  textures.forEach((texture) => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-  });
+  // Match the normal poster cache keys so switching realities reuses uploaded textures.
+  const textures = useLoader(PosterTextureLoader, WALL_IMAGES);
+  const anime = useLoader(PosterTextureLoader, ANIME_WALL_IMAGES);
+  const blueprint = useLoader(PosterTextureLoader, BLUEPRINT_WALL_IMAGES);
+  const abyss = useLoader(PosterTextureLoader, ABYSS_WALL_IMAGES);
   return positions.map(([x, y], i) => (
     <mesh key={WALL_POSTERS[i]} position={[x, y, 0.035]}>
       <planeGeometry args={[1.18, 0.67]} />
@@ -105,9 +99,9 @@ function FracturePosterImages({ positions }: { positions: readonly [number, numb
         roughness={0.82}
         userData={{
           fractureArtwork: {
-            anime: textures[i + count],
-            blueprint: textures[i + 2 * count],
-            abyss: textures[i + 3 * count],
+            anime: anime[i],
+            blueprint: blueprint[i],
+            abyss: abyss[i],
           },
         }}
       />
@@ -136,14 +130,13 @@ export function Posters({ mobile = false }: { mobile?: boolean }) {
           <meshStandardMaterial color="#292827" metalness={0.2} roughness={0.6} />
         </mesh>
       </group>
-      {positions.map(([x, y], i) => (
-        <group key={WALL_POSTERS[i]} position={[x, y, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[1.3, 0.79, 0.06]} />
-            <meshStandardMaterial color="#151413" roughness={0.72} />
-          </mesh>
-        </group>
-      ))}
+      <StaticBoxes
+        positions={positions}
+        size={[1.3, 0.79, 0.06]}
+        color="#151413"
+        roughness={0.72}
+        castShadow
+      />
       <Suspense fallback={null}>
         {fracture ? (
           <Suspense fallback={<PosterImages positions={positions} />}>

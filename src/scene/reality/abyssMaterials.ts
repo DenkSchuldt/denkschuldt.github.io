@@ -1,6 +1,8 @@
-import { REALITY_INVARIANT_MATERIAL } from "./realitySurface.ts";
+import { Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 
-import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
+import { fadingOpaqueMaterials, REALITY_INVARIANT_MATERIAL } from "./realitySurface.ts";
+
+import type { Material, Object3D } from "three";
 
 const VERTEX = /* glsl */ `
   vec4 abyssPosition = vec4(transformed, 1.);
@@ -19,13 +21,22 @@ const FRAGMENT = /* glsl */ `
   float a = sin(cell.x * 2.2 + sin(cell.y * 1.8 - t));
   float b = sin(cell.y * 2.1 + sin(cell.x * 1.6 + t));
   float caustic = pow(max(0., 1. - abs(a + b) * 1.3), 5.);
-  float angle = 1. - smoothstep(.03, .48, abs(dot(normal, normalize(vViewPosition))));
-  float depth = smoothstep(0., 9., length(vViewPosition));
+  float depth = smoothstep(0., 9., distance(cameraPosition, p));
+  #ifdef STANDARD
+    float angle = 1. - smoothstep(.03, .48, abs(dot(normal, normalize(vViewPosition))));
+  #else
+    // Unlit artwork has no view-space normal. Keep its detail at reading distance.
+    float angle = 0.;
+  #endif
   float beam = smoothstep(-.7, .85, sin(p.x * .63 + p.z * .48 + p.y * .42 + t * .18));
   float crest = smoothstep(.0, 4.2, p.y);
   vec3 base = gl_FragColor.rgb;
   float luma = dot(base, vec3(.2126, .7152, .0722));
   float whitePreserve = smoothstep(.24, .82, luma);
+  #ifndef STANDARD
+    whitePreserve *= 1. - depth;
+    base *= 1. - .45 * depth;
+  #endif
   vec3 deepColor = mix(vec3(.008, .026, .048), vec3(.012, .062, .057), beam);
   vec3 water = base * mix(vec3(.32, .64, .72), vec3(.76, .92, .93), whitePreserve) + deepColor;
   water += caustic * vec3(.019, .12, .11) * (.3 + .7 * beam) * (.52 + crest * .48);
@@ -41,12 +52,12 @@ export function createAbyssMaterialPass(reducedMotion: boolean) {
     const present = new Set<Material>();
     let changed = false;
     root.traverse((object) => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
+      if (!(object instanceof Mesh)) return;
+      const mesh = object;
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (
-          !(material as MeshStandardMaterial).isMeshStandardMaterial ||
-          material.transparent ||
+          !(material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) ||
+          (material.transparent && !fadingOpaqueMaterials.has(material)) ||
           material.name === REALITY_INVARIANT_MATERIAL
         )
           continue;
