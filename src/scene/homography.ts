@@ -1,34 +1,23 @@
-export function solveHomography(
-  source: readonly { x: number; y: number }[],
-  destination: readonly { x: number; y: number }[],
-) {
-  const matrix: number[][] = [],
-    values: number[] = [];
-  source.forEach(({ x, y }, index) => {
-    const { x: X, y: Y } = destination[index];
-    matrix.push([x, y, 1, 0, 0, 0, -X * x, -X * y]);
-    values.push(X);
-    matrix.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]);
-    values.push(Y);
-  });
-  for (let pivot = 0; pivot < 8; pivot++) {
-    let row = pivot;
-    for (let candidate = pivot + 1; candidate < 8; candidate++)
-      if (Math.abs(matrix[candidate][pivot]) > Math.abs(matrix[row][pivot])) row = candidate;
-    [matrix[pivot], matrix[row]] = [matrix[row], matrix[pivot]];
-    [values[pivot], values[row]] = [values[row], values[pivot]];
-    const divisor = matrix[pivot][pivot];
-    if (Math.abs(divisor) < 1e-8) return null;
-    for (let column = pivot; column < 8; column++) matrix[pivot][column] /= divisor;
-    values[pivot] /= divisor;
-    for (let candidate = 0; candidate < 8; candidate++) {
-      if (candidate === pivot) continue;
-      const factor = matrix[candidate][pivot];
-      for (let column = pivot; column < 8; column++)
-        matrix[candidate][column] -= factor * matrix[pivot][column];
-      values[candidate] -= factor * values[pivot];
-    }
-  }
-  const [a, b, c, d, e, f, g, h] = values;
-  return `matrix3d(${a},${d},0,${g},${b},${e},0,${h},0,0,1,0,${c},${f},0,1)`;
+import type { ScreenProjection } from "./screenProjection";
+
+// Every overlay starts as an axis-aligned rectangle. Solve its two perspective
+// coefficients directly on the unit square, then scale the columns to CSS pixels.
+export function solveHomography(width: number, height: number, points: ScreenProjection["points"]) {
+  const [origin, right, opposite, bottom] = points;
+  const rx = right.x - opposite.x;
+  const ry = right.y - opposite.y;
+  const bx = bottom.x - opposite.x;
+  const by = bottom.y - opposite.y;
+  const determinant = rx * by - bx * ry;
+  if (width <= 0 || height <= 0 || Math.abs(determinant) < 1e-8) return null;
+
+  const dx = origin.x - right.x + opposite.x - bottom.x;
+  const dy = origin.y - right.y + opposite.y - bottom.y;
+  const perspectiveX = (dx * by - bx * dy) / determinant;
+  const perspectiveY = (rx * dy - dx * ry) / determinant;
+  const a = (right.x * (1 + perspectiveX) - origin.x) / width;
+  const b = (right.y * (1 + perspectiveX) - origin.y) / width;
+  const c = (bottom.x * (1 + perspectiveY) - origin.x) / height;
+  const d = (bottom.y * (1 + perspectiveY) - origin.y) / height;
+  return `matrix3d(${a},${b},0,${perspectiveX / width},${c},${d},0,${perspectiveY / height},0,0,1,0,${origin.x},${origin.y},0,1)`;
 }

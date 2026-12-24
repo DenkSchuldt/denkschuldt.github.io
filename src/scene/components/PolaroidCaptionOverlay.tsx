@@ -22,17 +22,15 @@ export function PolaroidCaptionOverlay({
 
   useEffect(() => {
     if (!visible) return;
-    const source = [
-      { x: 0, y: 0 },
-      { x: CARD_LOGICAL_WIDTH, y: 0 },
-      { x: CARD_LOGICAL_WIDTH, y: CARD_LOGICAL_HEIGHT },
-      { x: 0, y: CARD_LOGICAL_HEIGHT },
-    ];
     const update = () => {
       const shell = shellRef.current,
         projection = projectionRef.current;
       if (shell && projection) {
-        const transform = solveHomography(source, projection.points);
+        const transform = solveHomography(
+          CARD_LOGICAL_WIDTH,
+          CARD_LOGICAL_HEIGHT,
+          projection.points,
+        );
         if (transform) {
           shell.style.transform = transform;
           shell.style.visibility = "visible";

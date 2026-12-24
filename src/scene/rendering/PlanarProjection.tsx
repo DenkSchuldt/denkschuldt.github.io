@@ -19,13 +19,11 @@ interface PlanarProjectionProps {
   enabled?: boolean;
 }
 
-export function PlanarProjection({
-  label,
-  corners,
-  screenRef,
-  projectionRef,
-  enabled = true,
-}: PlanarProjectionProps) {
+export function PlanarProjection({ enabled = true, ...props }: PlanarProjectionProps) {
+  return enabled ? <ActiveProjection {...props} /> : null;
+}
+
+function ActiveProjection({ label, corners, screenRef, projectionRef }: PlanarProjectionProps) {
   const { camera, size } = useThree();
   const scheduler = useRenderSchedulerStore();
   const previousMatrices = useRef(new Float64Array(48).fill(Number.NaN));
@@ -42,7 +40,6 @@ export function PlanarProjection({
   );
   useFrame(() =>
     measurePerformanceTask(label, () => {
-      if (!enabled) return;
       const screen = screenRef.current;
       if (!screen) return;
       screen.updateWorldMatrix(true, false);

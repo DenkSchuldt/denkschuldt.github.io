@@ -161,7 +161,6 @@ export function Chair() {
       position={[1.45, 0.55, 1.08]}
       rotation-y={Math.PI + THREE.MathUtils.degToRad(-135)}
       rotation-z={-0.018}
-      dispose={null}
     >
       <mesh geometry={CHAIR_SEAT_GEOMETRY} position={[0, 0.12, 0]} castShadow receiveShadow>
         <primitive object={CHAIR_FABRIC_MATERIAL} attach="material" />

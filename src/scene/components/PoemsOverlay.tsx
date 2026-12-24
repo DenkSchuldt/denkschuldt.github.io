@@ -99,17 +99,11 @@ export function PoemsOverlay({
   }, [visible]);
   useEffect(() => {
     if (!visible) return;
-    const source = [
-      { x: 0, y: 0 },
-      { x: logicalWidth, y: 0 },
-      { x: logicalWidth, y: logicalHeight },
-      { x: 0, y: logicalHeight },
-    ];
     const update = () => {
       const shell = shellRef.current,
         projection = projectionRef.current;
       if (shell && projection) {
-        const transform = solveHomography(source, projection.points);
+        const transform = solveHomography(logicalWidth, logicalHeight, projection.points);
         if (transform) {
           shell.style.transform = transform;
           shell.style.visibility = "visible";

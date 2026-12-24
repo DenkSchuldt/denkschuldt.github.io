@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh } from "three";
+import { Box3, InstancedMesh, Mesh } from "three";
 
 import type { Matrix4, Object3D } from "three";
 
@@ -10,8 +10,10 @@ interface CasterState {
 }
 
 // Called after Three updates world matrices. Camera motion alone leaves the sun map valid.
-export function createShadowCasterTracker() {
+export function createShadowCasterTracker(movedBounds = new Box3()) {
   const states = new WeakMap<Mesh, CasterState>();
+  const scratch = new Box3();
+  let fullRefresh = false;
   let frame = 0;
   let previousCount = -1;
   let count = 0;
@@ -29,15 +31,21 @@ export function createShadowCasterTracker() {
         instanceVersion,
         frame,
       });
-      changed = true;
+      fullRefresh = true;
       return;
     }
-    if (
+    const replaced =
       state.frame !== frame - 1 ||
       state.geometryId !== object.geometry.id ||
-      state.instanceVersion !== instanceVersion ||
-      !state.transform.equals(object.matrixWorld)
-    ) {
+      state.instanceVersion !== instanceVersion;
+    if (replaced || !state.transform.equals(object.matrixWorld)) {
+      if (!replaced && object instanceof InstancedMesh && object.boundingBox) {
+        // Include both footprints to erase the shadow at its old location.
+        movedBounds.union(scratch.copy(object.boundingBox).applyMatrix4(state.transform));
+        movedBounds.union(scratch.copy(object.boundingBox).applyMatrix4(object.matrixWorld));
+      } else {
+        fullRefresh = true;
+      }
       state.transform.copy(object.matrixWorld);
       state.geometryId = object.geometry.id;
       state.instanceVersion = instanceVersion;
@@ -47,12 +55,15 @@ export function createShadowCasterTracker() {
   }
 
   return function haveCastersChanged(scene: Object3D) {
+    movedBounds.makeEmpty();
+    fullRefresh = false;
     frame++;
     count = 0;
     changed = false;
     scene.traverseVisible(inspect);
-    const dirty = changed || count !== previousCount;
+    if (count !== previousCount) fullRefresh = true;
+    if (fullRefresh) movedBounds.makeEmpty();
     previousCount = count;
-    return dirty;
+    return fullRefresh || changed;
   };
 }
