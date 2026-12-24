@@ -135,6 +135,7 @@ export function Plant({
     });
     [stemMesh, darkMesh, lightMesh].forEach((mesh) => {
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingBox();
       mesh.computeBoundingSphere();
     });
   }, []);

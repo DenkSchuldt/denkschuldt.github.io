@@ -275,7 +275,7 @@ export function Scene({
             corners={LAPTOP_SCREEN_CORNERS}
             screenRef={laptopScreenRef}
             projectionRef={screenProjectionRef}
-            enabled={qualityFeatures.screenProjection}
+            enabled={qualityFeatures.screenProjection && cameraSystem.selectedScene === "projects"}
           />
         </>
       )}
@@ -301,28 +301,28 @@ export function Scene({
         corners={PAPER_SURFACE_CORNERS}
         screenRef={paperScreenRef}
         projectionRef={paperProjectionRef}
-        enabled={qualityFeatures.screenProjection}
+        enabled={qualityFeatures.screenProjection && cameraSystem.selectedScene === "about"}
       />
       <PlanarProjection
         label="PolaroidScreenProjection"
         corners={POLAROID_SCREEN_CORNERS}
         screenRef={polaroidScreenRef}
         projectionRef={polaroidProjectionRef}
-        enabled={qualityFeatures.screenProjection}
+        enabled={qualityFeatures.screenProjection && cameraSystem.selectedScene === "about"}
       />
       <PlanarProjection
         label="PoemsScreenProjection"
         corners={isMobileViewport ? PORTRAIT_POEMS_SCREEN_CORNERS : LANDSCAPE_POEMS_SCREEN_CORNERS}
         screenRef={poemsScreenRef}
         projectionRef={poemsProjectionRef}
-        enabled={qualityFeatures.screenProjection}
+        enabled={qualityFeatures.screenProjection && cameraSystem.selectedScene === "poems"}
       />
       <PlanarProjection
         label="PhoneScreenProjection"
         corners={PHONE_SCREEN_CORNERS}
         screenRef={phoneScreenRef}
         projectionRef={phoneProjectionRef}
-        enabled={qualityFeatures.screenProjection}
+        enabled={qualityFeatures.screenProjection && cameraSystem.selectedScene === "phone"}
       />
       {!isMobileViewport && (
         <FadingGroup id="chair" visible={cameraSystem.selectedScene === "opening"}>

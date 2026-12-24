@@ -65,15 +65,17 @@ function CertificateClickHint({
     priority: 20,
     update: ({ delta, elapsed }) => {
       if (!ringRef.current || !ringMaterialRef.current || !dotMaterialRef.current) return;
+      if (!active && ringMaterialRef.current.opacity === 0 && dotMaterialRef.current.opacity === 0)
+        return;
       const cycle = active ? Math.sin(elapsed * 2.6) * 0.5 + 0.5 : 0;
       ringRef.current.scale.setScalar(1 + cycle * 0.9);
-      ringMaterialRef.current.opacity = THREE.MathUtils.damp(
+      ringMaterialRef.current.opacity = approach(
         ringMaterialRef.current.opacity,
         active ? (1 - cycle) * 0.9 : 0,
         8,
         delta,
       );
-      dotMaterialRef.current.opacity = THREE.MathUtils.damp(
+      dotMaterialRef.current.opacity = approach(
         dotMaterialRef.current.opacity,
         active ? 0.95 : 0,
         8,
@@ -107,6 +109,25 @@ function CertificateClickHint({
       </mesh>
     </group>
   );
+}
+
+// Snap only below a millionth of a scene unit to end asymptotic damping.
+const SETTLE_EPSILON = 1e-6;
+
+function approach(current: number, target: number, easing: number, delta: number) {
+  if (Math.abs(current - target) <= SETTLE_EPSILON) return target;
+  return THREE.MathUtils.damp(current, target, easing, delta);
+}
+
+function approachColor(current: THREE.Color, target: THREE.Color, alpha: number) {
+  if (current.equals(target)) return;
+  current.lerp(target, alpha);
+  if (
+    Math.abs(current.r - target.r) <= SETTLE_EPSILON &&
+    Math.abs(current.g - target.g) <= SETTLE_EPSILON &&
+    Math.abs(current.b - target.b) <= SETTLE_EPSILON
+  )
+    current.copy(target);
 }
 
 function CertificateCard({
@@ -161,74 +182,42 @@ function CertificateCard({
     id: `task:certificate-card:${index}`,
     nodeId: "collection:certificates",
     priority: 30,
-    update: ({ delta }) =>
+    update: ({ delta }) => {
+      if (!runtimeUpdates && !hovered) return;
+      const group = ref.current;
+      const image = imageMaterialRef.current;
+      const label = labelMaterialRef.current;
+      if (!group || !image || !label) return;
+
+      const activeHover = hovered && interactive;
+      const scale = baseScale * (activeHover ? 1.065 : 1);
+      const depth = activeHover ? position[2] + 0.06 : position[2];
+      const color = illuminated ? ACTIVE_CERTIFICATE_COLOR : AMBIENT_CERTIFICATE_COLOR;
+      const emission = illuminated ? 0.32 : 0;
+      const labelColor = illuminated ? activeLabelColor : AMBIENT_CERTIFICATE_LABEL_COLOR;
+
+      // Check live values so reality transitions can wake a settled card.
+      const moving = group.scale.x !== scale || group.position.z !== depth;
+      const lighting =
+        image.emissiveIntensity !== emission ||
+        !image.color.equals(color) ||
+        !label.color.equals(labelColor);
+      if (!moving && !lighting) return;
+
       measurePerformanceTask("CertificateCard", () => {
-        if (!runtimeUpdates && !hovered) return;
-        if (!ref.current) return;
-        const activeHover = hovered && interactive;
-        const scale = THREE.MathUtils.damp(
-          ref.current.scale.x,
-          baseScale * (activeHover ? 1.065 : 1),
-          6.5,
-          delta,
-        );
-        ref.current.scale.setScalar(scale);
-        ref.current.position.z = THREE.MathUtils.damp(
-          ref.current.position.z,
-          activeHover ? position[2] + 0.06 : position[2],
-          6,
-          delta,
-        );
-        if (imageMaterialRef.current) {
-          const target = illuminated ? ACTIVE_CERTIFICATE_COLOR : AMBIENT_CERTIFICATE_COLOR;
-          const easing = illuminated ? CERTIFICATE_LIGHT_RISE : CERTIFICATE_LIGHT_FALL;
-          imageMaterialRef.current.color.r = THREE.MathUtils.damp(
-            imageMaterialRef.current.color.r,
-            target.r,
-            easing,
-            delta,
-          );
-          imageMaterialRef.current.color.g = THREE.MathUtils.damp(
-            imageMaterialRef.current.color.g,
-            target.g,
-            easing,
-            delta,
-          );
-          imageMaterialRef.current.color.b = THREE.MathUtils.damp(
-            imageMaterialRef.current.color.b,
-            target.b,
-            easing,
-            delta,
-          );
-          imageMaterialRef.current.emissiveIntensity = THREE.MathUtils.damp(
-            imageMaterialRef.current.emissiveIntensity,
-            illuminated ? 0.32 : 0,
-            easing,
-            delta,
-          );
-          if (labelMaterialRef.current) {
-            const labelTarget = illuminated ? activeLabelColor : AMBIENT_CERTIFICATE_LABEL_COLOR;
-            labelMaterialRef.current.color.r = THREE.MathUtils.damp(
-              labelMaterialRef.current.color.r,
-              labelTarget.r,
-              easing,
-              delta,
-            );
-            labelMaterialRef.current.color.g = THREE.MathUtils.damp(
-              labelMaterialRef.current.color.g,
-              labelTarget.g,
-              easing,
-              delta,
-            );
-            labelMaterialRef.current.color.b = THREE.MathUtils.damp(
-              labelMaterialRef.current.color.b,
-              labelTarget.b,
-              easing,
-              delta,
-            );
-          }
+        if (moving) {
+          group.scale.setScalar(approach(group.scale.x, scale, 6.5, delta));
+          group.position.z = approach(group.position.z, depth, 6, delta);
         }
-      }),
+        if (lighting) {
+          const easing = illuminated ? CERTIFICATE_LIGHT_RISE : CERTIFICATE_LIGHT_FALL;
+          const alpha = 1 - Math.exp(-easing * delta);
+          approachColor(image.color, color, alpha);
+          approachColor(label.color, labelColor, alpha);
+          image.emissiveIntensity = approach(image.emissiveIntensity, emission, easing, delta);
+        }
+      });
+    },
   });
   return (
     <group
@@ -435,14 +424,12 @@ function ShelfPracticalLighting({ illuminated }: { illuminated: boolean }) {
   const updateShelfLighting = useCallback(
     ({ delta }: { delta: number }) => {
       const easing = illuminated ? 0.4 : 0.72;
-      ledRefs.current.forEach((material) => {
-        material.emissiveIntensity = THREE.MathUtils.damp(
-          material.emissiveIntensity,
-          illuminated ? 0.018 : 0,
-          easing,
-          delta,
-        );
-      });
+      const target = illuminated ? 0.018 : 0;
+      for (const material of ledRefs.current) {
+        if (material.emissiveIntensity !== target) {
+          material.emissiveIntensity = approach(material.emissiveIntensity, target, easing, delta);
+        }
+      }
     },
     [illuminated],
   );

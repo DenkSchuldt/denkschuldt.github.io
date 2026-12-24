@@ -245,17 +245,15 @@ export function PhoneOverlay({
 
   useEffect(() => {
     if (!visible) return;
-    const source = [
-      { x: 0, y: 0 },
-      { x: SCREEN_LOGICAL_WIDTH, y: 0 },
-      { x: SCREEN_LOGICAL_WIDTH, y: SCREEN_LOGICAL_HEIGHT },
-      { x: 0, y: SCREEN_LOGICAL_HEIGHT },
-    ];
     const update = () => {
       const shell = shellRef.current,
         projection = projectionRef.current;
       if (shell && projection) {
-        const transform = solveHomography(source, projection.points);
+        const transform = solveHomography(
+          SCREEN_LOGICAL_WIDTH,
+          SCREEN_LOGICAL_HEIGHT,
+          projection.points,
+        );
         if (transform) {
           shell.style.transform = transform;
           overlayRef.current?.style.setProperty("--denkos-screen-transform", transform);

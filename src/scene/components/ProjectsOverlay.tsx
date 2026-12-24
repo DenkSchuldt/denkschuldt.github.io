@@ -89,12 +89,6 @@ export function ProjectsOverlay({
   }, [visible]);
   useEffect(() => {
     if (!visible) return;
-    const source = [
-      { x: 0, y: 0 },
-      { x: SCREEN_LOGICAL_WIDTH, y: 0 },
-      { x: SCREEN_LOGICAL_WIDTH, y: SCREEN_LOGICAL_HEIGHT },
-      { x: 0, y: SCREEN_LOGICAL_HEIGHT },
-    ];
     const update = () => {
       const shell = shellRef.current,
         projection = projectionRef.current;
@@ -105,10 +99,8 @@ export function ProjectsOverlay({
           isMobileProjectionRef.current = isMobile;
           setIsMobileProjection(isMobile);
         }
-        source[2].y = logicalHeight;
-        source[3].y = logicalHeight;
         shell.style.height = `${logicalHeight}px`;
-        const transform = solveHomography(source, projection.points);
+        const transform = solveHomography(SCREEN_LOGICAL_WIDTH, logicalHeight, projection.points);
         if (transform) {
           shell.style.transform = transform;
           shell.style.visibility = "visible";

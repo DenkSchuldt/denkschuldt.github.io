@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { useThree } from "@react-three/fiber";
+import { Box3 } from "three";
 
 import { useRenderDemand, useRenderScheduler } from "../runtime/render-scheduler";
 
 import { createShadowCasterTracker } from "./shadowCasters";
+import { createShadowRegion } from "./shadowRegion";
 
-import type { DirectionalLight, DirectionalLightShadow, Scene } from "three";
+import type { Frustum, DirectionalLight, DirectionalLightShadow, Scene } from "three";
 
 export function useCachedSunShadow(enabled: boolean, mapSize: number) {
   const scene = useThree((state) => state.scene);
@@ -38,7 +40,12 @@ export function useCachedSunShadow(enabled: boolean, mapSize: number) {
 }
 
 function cacheSunShadow(scene: Scene, shadow: DirectionalLightShadow) {
-  const haveCastersChanged = createShadowCasterTracker();
+  const movedBounds = new Box3();
+  const haveCastersChanged = createShadowCasterTracker(movedBounds);
+  const updateRegion = createShadowRegion();
+  const originalFrustum = shadow.getFrustum;
+  let region: Frustum | null = null;
+  shadow.getFrustum = () => region ?? originalFrustum.call(shadow);
   const previous = scene.onBeforeRender;
   const autoUpdate = shadow.autoUpdate;
   shadow.autoUpdate = false;
@@ -46,11 +53,17 @@ function cacheSunShadow(scene: Scene, shadow: DirectionalLightShadow) {
 
   const beforeRender: Scene["onBeforeRender"] = function (...args) {
     previous.apply(scene, args);
-    if (haveCastersChanged(scene)) shadow.needsUpdate = true;
+    const changed = haveCastersChanged(scene);
+    if (!changed && !shadow.needsUpdate) return;
+    if (shadow.needsUpdate) movedBounds.makeEmpty();
+    region = updateRegion(shadow, movedBounds);
+    shadow.needsUpdate = true;
   };
   scene.onBeforeRender = beforeRender;
   return () => {
     if (scene.onBeforeRender === beforeRender) scene.onBeforeRender = previous;
+    shadow.getFrustum = originalFrustum;
+    if (shadow.map) shadow.map.scissorTest = false;
     shadow.autoUpdate = autoUpdate;
   };
 }
