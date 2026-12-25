@@ -36,9 +36,10 @@ export class SkyStage {
     basis: SkyBasis,
     landing: THREE.Vector3,
     orientation: THREE.Quaternion,
+    reality = { fractured: false, reducedMotion: false },
   ) {
     this.disposeSky();
-    this.sky = new ConstellationSky(layout);
+    this.sky = new ConstellationSky(layout, reality);
     this.sky.place(basis, landing, orientation);
     this.root.add(this.sky.group);
     this.landedAt = -1;

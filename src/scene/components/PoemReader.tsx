@@ -7,6 +7,8 @@ import DialogPackage from "@denkschuldt/react-dialog";
 
 import { readablePoemDate } from "../content/poems";
 import { useWorkingSetStore } from "../runtime/working-set";
+import { useRealityFracture } from "../reality/RealityProvider";
+import { PoemIncursionBody } from "./PoemIncursionBody";
 import { samplePoemGlyphs } from "./poemGlyphSampler";
 
 import type { ComponentType, ReactNode } from "react";
@@ -199,6 +201,7 @@ export function PoemReader({
   onClose,
 }: Props) {
   const workingSet = useWorkingSetStore();
+  const fracture = useRealityFracture();
   useEffect(() => {
     if (!open) return;
     workingSet.resourceEvent("prepare-end", "poem-reader-chunk", {
@@ -391,12 +394,37 @@ export function PoemReader({
 
   return (
     <section
-      className={`poem-reader${heartAnimating ? " is-love-feedback" : ""}`}
+      className={`poem-reader${heartAnimating ? " is-love-feedback" : ""}${fracture ? " is-fractured" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label="Poem reader"
     >
       <div className="poem-reader-backdrop" aria-hidden="true" />
+      {fracture && (
+        <svg
+          className="poem-reader-fracture"
+          viewBox="0 0 1000 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <g className="poem-fracture-shards">
+            <path d="M0 0H124L98 53 114 92 66 133 80 185 31 230 0 214Z" />
+            <path d="M1000 0H891L925 56 876 104 910 151 852 195 878 244 1000 315Z" />
+            <path d="M0 649 62 699 43 744 108 785 85 835 145 895 102 948 114 1000H0Z" />
+            <path d="M1000 712 937 739 955 779 893 819 916 858 856 925 902 965 880 1000H1000Z" />
+          </g>
+          <g className="poem-fracture-edge" fill="none">
+            <path d="M124 0 98 53 114 92 66 133 80 185 31 230 49 283 0 315M66 133 29 111 0 121M80 185 137 222 156 281M49 283 90 321 80 365" />
+            <path d="M891 0 925 56 876 104 910 151 852 195 878 244 934 271 1000 315M876 104 821 72 794 109M852 195 810 228 825 266M934 271 908 322 926 363" />
+            <path d="M0 649 62 699 43 744 108 785 85 835 145 895 102 948 114 1000M43 744 0 770M108 785 156 754 178 811M145 895 184 920 171 956" />
+            <path d="M1000 712 937 739 955 779 893 819 916 858 856 925 902 965 880 1000M937 739 895 701 906 669M893 819 833 790 819 835M916 858 965 886 1000 875M856 925 806 955 799 1000" />
+          </g>
+          <g className="poem-fracture-light" fill="none">
+            <path d="M124 0 98 53 114 92 66 133 80 185 31 230 49 283 0 315M891 0 925 56 876 104 910 151 852 195 878 244 934 271 1000 315" />
+            <path d="M0 649 62 699 43 744 108 785 85 835 145 895 102 948 114 1000M1000 712 937 739 955 779 893 819 916 858 856 925 902 965 880 1000" />
+          </g>
+        </svg>
+      )}
       <button
         type="button"
         className="certificate-gallery-close poem-reader-close-ink poem-reader-close"
@@ -449,18 +477,28 @@ export function PoemReader({
                 </p>
                 <h1>{displayRecord.title}</h1>
                 <div className="poem-reader-rule" />
-                <div className="poem-reader-body">
-                  {paragraphs.map((paragraph, index) =>
-                    paragraph === "***" ? (
-                      <hr
-                        key={`${displayRecord.slug}-${index}`}
-                        className="poem-reader-section-break"
-                      />
-                    ) : (
-                      <p key={`${displayRecord.slug}-${index}`}>{paragraph}</p>
-                    ),
-                  )}
-                </div>
+                {fracture ? (
+                  <PoemIncursionBody
+                    key={displayRecord.slug}
+                    paragraphs={paragraphs}
+                    slug={displayRecord.slug}
+                    language={displayRecord.language}
+                    poems={poems}
+                  />
+                ) : (
+                  <div className="poem-reader-body">
+                    {paragraphs.map((paragraph, index) =>
+                      paragraph === "***" ? (
+                        <hr
+                          key={`${displayRecord.slug}-${index}`}
+                          className="poem-reader-section-break"
+                        />
+                      ) : (
+                        <p key={`${displayRecord.slug}-${index}`}>{paragraph}</p>
+                      ),
+                    )}
+                  </div>
+                )}
                 {displayRecord.imageUrl && (
                   <>
                     <figure

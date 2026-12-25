@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createConstellationIncursions } from "./constellationIncursions";
 import { POEMVERSE_CEILING_HEIGHT } from "./poemverseCeiling";
 
 import type { SkyLayout } from "./constellationLayout";
@@ -38,6 +39,8 @@ export const LINE_STYLE = {
 
 const STAR_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
+  uniform float uFracture;
+  uniform float uFractureMotion;
   uniform float uScale;
   uniform float uHover;
   uniform float uHoverGroup;
@@ -67,6 +70,13 @@ const STAR_VERTEX_SHADER = /* glsl */ `
     float size = ${STAR_SIZE.toFixed(3)} * (0.75 + aSeed * 0.5) * (1.0 + flash * 1.8 + hovered * 0.9 + inGroup * 0.25 + pulsed * 2.6);
     gl_PointSize = lit * twinkle * size * uScale / max(0.05, -viewPosition.z);
     vTint = aTint;
+    if (uFracture > 0.5) {
+      float driftTime = uTime * uFractureMotion;
+      float drift = 0.5 + 0.5 * sin(driftTime * (0.43 + aSeed * 0.67) + aSeed * 49.0);
+      vec3 spectral = mix(vec3(0.13, 0.79, 0.95), vec3(0.92, 0.33, 0.75), drift);
+      spectral = mix(spectral, vec3(1.0, 0.6, 0.18), pow(drift, 7.0));
+      vTint = mix(aTint, spectral, 0.32 + 0.38 * drift);
+    }
     vAlpha = lit;
     vFlash = max(flash, pulsed);
     vHover = max(hovered, inGroup * 0.4);
@@ -101,6 +111,7 @@ const LINE_VERTEX_SHADER = /* glsl */ `
   attribute float aDelay;
   attribute float aGroup;
   attribute float aBridge;
+  attribute float aIncursion;
   attribute float aLength;
   attribute float aFromIndex;
   attribute float aToIndex;
@@ -109,6 +120,7 @@ const LINE_VERTEX_SHADER = /* glsl */ `
   varying float vDelay;
   varying float vGroup;
   varying float vBridge;
+  varying float vIncursion;
   varying float vLength;
   varying float vFromIndex;
   varying float vToIndex;
@@ -119,6 +131,7 @@ const LINE_VERTEX_SHADER = /* glsl */ `
     vDelay = aDelay;
     vGroup = aGroup;
     vBridge = aBridge;
+    vIncursion = aIncursion;
     vLength = aLength;
     vFromIndex = aFromIndex;
     vToIndex = aToIndex;
@@ -129,6 +142,8 @@ const LINE_VERTEX_SHADER = /* glsl */ `
 
 const LINE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
+  uniform float uFracture;
+  uniform float uFractureMotion;
   uniform float uHover;
   uniform float uHoverGroup;
   uniform float uStructuralOpacity;
@@ -144,6 +159,7 @@ const LINE_FRAGMENT_SHADER = /* glsl */ `
   varying float vDelay;
   varying float vGroup;
   varying float vBridge;
+  varying float vIncursion;
   varying float vLength;
   varying float vFromIndex;
   varying float vToIndex;
@@ -152,6 +168,29 @@ const LINE_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     float progress = clamp((uTime - vDelay) / ${LINE_DRAW_SECONDS.toFixed(2)}, 0.0, 1.0);
     if (vAlong > progress) discard;
+
+    float seed = 0.0;
+    float driftTime = uTime * uFractureMotion;
+    float drift = 0.0;
+    vec3 spectral = vTint;
+    if (uFracture > 0.5) {
+      seed = fract(sin(vFromIndex * 127.1 + vToIndex * 311.7) * 43758.5453);
+      drift = 0.5 + 0.5 * sin(driftTime * (0.36 + seed * 0.73) + seed * 43.0);
+      spectral = mix(vec3(0.10, 0.82, 1.0), vec3(0.92, 0.28, 0.76), drift);
+      spectral = mix(spectral, vec3(1.0, 0.58, 0.16), pow(drift, 5.0));
+    }
+
+    if (vIncursion > 0.5) {
+      float envelope = smoothstep(0.24, 0.82, drift);
+      float tear = sin(vAlong * (15.0 + seed * 19.0) + seed * 58.0 - driftTime * (1.1 + seed));
+      float thread = smoothstep(-0.65, 0.55, tear);
+      float core = pow(max(0.0, 1.0 - abs(vAlong - fract(seed + driftTime * 0.12)) * 6.0), 2.0);
+      float alpha = (0.12 + 0.58 * thread + 0.2 * core) * envelope * progress * uFracture;
+      if (alpha < 0.012) discard;
+      gl_FragColor = vec4(spectral, alpha);
+      #include <colorspace_fragment>
+      return;
+    }
 
     if (vBridge > 0.5) {
       if (fract(vAlong * vLength * uLiteraryDashFrequency) > uLiteraryDashDuty) discard;
@@ -162,7 +201,7 @@ const LINE_FRAGMENT_SHADER = /* glsl */ `
       );
       float selectedOpacity = mix(uLiteraryDimmedOpacity, uLiteraryHighlightOpacity, touchesSelection);
       float opacity = mix(uLiteraryOpacity, selectedOpacity, isSelecting);
-      gl_FragColor = vec4(vTint * uLiteraryLuminance, opacity);
+      gl_FragColor = vec4(mix(vTint, spectral, uFracture * drift * 0.7) * uLiteraryLuminance, opacity);
       #include <colorspace_fragment>
       return;
     }
@@ -171,7 +210,13 @@ const LINE_FRAGMENT_SHADER = /* glsl */ `
     float base = uStructuralOpacity * (1.0 + inGroup * uStructuralHoverBoost);
     float pen = progress < 1.0 ? exp(-(progress - vAlong) * vLength * 9.0) : 0.0;
     vec3 color = mix(vTint, vec3(1.0, 0.96, 0.9), pen);
-    gl_FragColor = vec4(color, clamp(base + pen * uStructuralPenGlow, 0.0, 1.0));
+    float damaged = 1.0;
+    if (uFracture > 0.5) {
+      float rupture = 0.5 + 0.5 * sin(vAlong * (20.0 + seed * 8.0) + seed * 31.0 - driftTime);
+      color = mix(color, spectral, 0.25 + drift * 0.6);
+      damaged = mix(1.0, 0.34 + 0.66 * smoothstep(0.12, 0.75, rupture), drift);
+    }
+    gl_FragColor = vec4(color, clamp(base * damaged + pen * uStructuralPenGlow, 0.0, 1.0));
     #include <colorspace_fragment>
   }
 `;
@@ -194,7 +239,10 @@ export class ConstellationSky {
   private readonly labelDelays: number[] = [];
   private drawnBy = Infinity;
 
-  constructor(layout: SkyLayout) {
+  constructor(
+    layout: SkyLayout,
+    private readonly reality = { fractured: false, reducedMotion: false },
+  ) {
     this.layout = layout;
     this.worldPositions = layout.stars.map(() => new THREE.Vector3());
     this.delays = new Float32Array(layout.stars.length);
@@ -203,6 +251,8 @@ export class ConstellationSky {
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
         uTime: { value: -1000 },
+        uFracture: { value: reality.fractured ? 1 : 0 },
+        uFractureMotion: { value: reality.reducedMotion ? 0 : 1 },
         uScale: { value: 1 },
         uHover: { value: -1 },
         uHoverGroup: { value: -1 },
@@ -218,6 +268,8 @@ export class ConstellationSky {
       fragmentShader: LINE_FRAGMENT_SHADER,
       uniforms: {
         uTime: { value: -1000 },
+        uFracture: { value: reality.fractured ? 1 : 0 },
+        uFractureMotion: { value: reality.reducedMotion ? 0 : 1 },
         uHover: { value: -1 },
         uHoverGroup: { value: -1 },
         uStructuralOpacity: { value: LINE_STYLE.structural.opacity },
@@ -289,7 +341,10 @@ export class ConstellationSky {
   }
 
   place(basis: SkyBasis, landing: THREE.Vector3, orientation: THREE.Quaternion) {
-    const { stars, lines, labels } = this.layout;
+    const { stars, labels } = this.layout;
+    const lines = this.reality.fractured
+      ? [...this.layout.lines, ...createConstellationIncursions(this.layout)]
+      : this.layout.lines;
     const positions = new Float32Array(stars.length * 3);
     const tints = new Float32Array(stars.length * 3);
     const seeds = new Float32Array(stars.length);
@@ -317,6 +372,7 @@ export class ConstellationSky {
     const lineDelays = new Float32Array(lineCount * 2);
     const lineGroups = new Float32Array(lineCount * 2);
     const bridges = new Float32Array(lineCount * 2);
+    const incursions = new Float32Array(lineCount * 2);
     const fromIndices = new Float32Array(lineCount * 2);
     const toIndices = new Float32Array(lineCount * 2);
     const lengths = new Float32Array(lineCount * 2);
@@ -327,11 +383,14 @@ export class ConstellationSky {
       const to = this.worldPositions[line.to];
       from.toArray(linePositions, index * 6);
       to.toArray(linePositions, index * 6 + 3);
-      const delay: number = line.isBridge
-        ? BRIDGE_START_SECONDS + line.order * 0.3
-        : LINE_START_SECONDS +
-          line.constellationIndex * LINE_GROUP_STAGGER +
-          line.order * LINE_STAGGER;
+      const incursion = "isIncursion" in line && line.isIncursion === true;
+      const delay: number = incursion
+        ? 3.2 + line.order * 0.21
+        : line.isBridge
+          ? BRIDGE_START_SECONDS + line.order * 0.3
+          : LINE_START_SECONDS +
+            line.constellationIndex * LINE_GROUP_STAGGER +
+            line.order * LINE_STAGGER;
       const tint = line.isBridge ? bridgeTint : stars[line.from].tint;
       for (let vertex = 0; vertex < 2; vertex++) {
         const slot = index * 2 + vertex;
@@ -339,6 +398,7 @@ export class ConstellationSky {
         lineDelays[slot] = delay;
         lineGroups[slot] = line.constellationIndex;
         bridges[slot] = line.isBridge ? 1 : 0;
+        incursions[slot] = incursion ? 1 : 0;
         fromIndices[slot] = line.from;
         toIndices[slot] = line.to;
         lengths[slot] = from.distanceTo(to);
@@ -350,6 +410,7 @@ export class ConstellationSky {
     this.lineGeometry.setAttribute("aDelay", new THREE.BufferAttribute(lineDelays, 1));
     this.lineGeometry.setAttribute("aGroup", new THREE.BufferAttribute(lineGroups, 1));
     this.lineGeometry.setAttribute("aBridge", new THREE.BufferAttribute(bridges, 1));
+    this.lineGeometry.setAttribute("aIncursion", new THREE.BufferAttribute(incursions, 1));
     this.lineGeometry.setAttribute("aFromIndex", new THREE.BufferAttribute(fromIndices, 1));
     this.lineGeometry.setAttribute("aToIndex", new THREE.BufferAttribute(toIndices, 1));
     this.lineGeometry.setAttribute("aLength", new THREE.BufferAttribute(lengths, 1));
