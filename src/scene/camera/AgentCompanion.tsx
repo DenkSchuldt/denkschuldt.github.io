@@ -38,13 +38,14 @@ export function AgentCompanion({
     () => engine.getState().transitionStatus === "transitioning",
     () => false,
   );
-  const movement = useCompanionPosition();
+  const shellRef = useRef<HTMLDivElement>(null);
+  const movement = useCompanionPosition(shellRef);
   const host = useRef<HTMLSpanElement>(null);
   const glyph = useRef<AgentGlyph | null>(null);
   const color = colors[fracture ? "fracture" : reality] ?? colors.cinematic;
   const speech = useCompanionDialogue(
     { scene, reality, fracture, moveRevision: movement.moveRevision, showHint },
-    transitioning || movement.dragging || suppressed,
+    transitioning || movement.moving || suppressed,
   );
   const state = getCompanionState(scene, transitioning, speech.visible, fracture, false);
   const x = movement.position?.x ?? 1;
@@ -105,6 +106,7 @@ export function AgentCompanion({
   return (
     <div
       className="agent-companion"
+      ref={shellRef}
       style={{ color, ...positionStyle } as CSSProperties}
       data-positioned={movement.position ? "true" : undefined}
       data-dragging={movement.dragging ? "true" : undefined}
