@@ -148,3 +148,46 @@ test("scene dialogue remains contextual and varies after a refresh", async () =>
   for (const invalid of [null, "bad", "null", '[["key",{"used":[42]}]]'])
     assert.equal(parseSpeechHistories(invalid).size, 0);
 });
+
+test("drag follows with a frame-rate independent ease and settles exactly", async () => {
+  const { advanceCompanionPoint } = await import("../src/scene/camera/companionPosition.ts");
+  const start = { x: 100, y: 200 };
+  const target = { x: 300, y: 400 };
+  const first = advanceCompanionPoint(start, target, 1000 / 60, false);
+  assert.ok(first.x > start.x && first.x < target.x);
+  const twice = advanceCompanionPoint(
+    advanceCompanionPoint(start, target, 1000 / 120, false),
+    target,
+    1000 / 120,
+    false,
+  );
+  assert.ok(Math.abs(first.x - twice.x) < 0.0001);
+  let point = first;
+  for (let i = 0; i < 60; i++) point = advanceCompanionPoint(point, target, 16.7, true);
+  assert.deepEqual(point, target);
+});
+
+test("flick momentum is capped and only side-adjacent releases snap", async () => {
+  const { getCompanionDropPoint } = await import("../src/scene/camera/companionPosition.ts");
+  const still = { x: 0, y: 0 };
+  assert.deepEqual(getCompanionDropPoint({ x: 200, y: 300 }, still, 400, 800, false), {
+    x: 200,
+    y: 300,
+  });
+  assert.deepEqual(getCompanionDropPoint({ x: 82, y: 300 }, still, 400, 800, false), {
+    x: 38,
+    y: 300,
+  });
+  assert.deepEqual(getCompanionDropPoint({ x: 350, y: 750 }, still, 400, 800, false), {
+    x: 362,
+    y: 688,
+  });
+  assert.deepEqual(getCompanionDropPoint({ x: 200, y: 300 }, { x: 0, y: 5 }, 400, 800, false), {
+    x: 200,
+    y: 372,
+  });
+  assert.deepEqual(getCompanionDropPoint({ x: 200, y: 300 }, { x: 0, y: 5 }, 400, 800, true), {
+    x: 200,
+    y: 300,
+  });
+});

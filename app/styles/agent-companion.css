@@ -24,6 +24,14 @@
   left: clamp(38px, var(--companion-x), calc(100% - 38px));
   transform: translate(-50%, -50%);
 }
+.agent-companion[data-in-motion="true"] {
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  transform: translate3d(calc(var(--drag-x) - 50%), calc(var(--drag-y) - 50%), 0);
+  will-change: transform;
+}
 .agent-companion-orb {
   width: var(--orb-size);
   height: var(--orb-size);
@@ -68,8 +76,8 @@
 }
 .agent-companion[data-dragging="true"] .agent-companion-orb {
   cursor: grabbing;
-  transition: none;
-  transform: scale(1.06);
+  transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.08);
 }
 .agent-companion-orb:focus-visible {
   outline-offset: 4px;
@@ -279,7 +287,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .agent-companion,
-  .agent-companion-orb {
+  .agent-companion-orb,
+  .agent-companion[data-dragging="true"] .agent-companion-orb {
     transition: none;
   }
   .agent-companion-message:not(.is-dismissed) {
