@@ -26,6 +26,16 @@ export const PROJECTS: readonly Project[] = [
     previewImage: "/projects/react-dialog.png",
     previewAlt: "@denkschuldt/react-dialog project preview",
   },
+  {
+    title: "AgentGlyph",
+    dates: "2026 – Present",
+    description:
+      "A framework-agnostic SVG library with 22 animated AI agent states and an " +
+      "interactive, agent-first integration playground.",
+    url: "https://denkschuldt.github.io/Agent-Glyph/",
+    previewImage: "/projects/agent-glyph.webp",
+    previewAlt: "AgentGlyph 1.0.0 interactive playground with the Thinking state and state catalog",
+  },
 ];
 
 export const SELECTED_WORK = {
