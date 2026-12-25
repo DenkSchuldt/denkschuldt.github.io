@@ -843,6 +843,8 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
           <RuntimeInspector visible={cameraSystem.navigationDebug} />
           <Profiler id="SceneNavigation" onRender={onProfile}>
             <SceneNavigation
+              engine={cameraSystem.engine}
+              sceneReady={sceneReady}
               selectedScene={cameraSystem.selectedScene}
               selectedFocusCollection={cameraSystem.selectedFocusCollection}
               selectedFocusItem={cameraSystem.selectedFocusItem}

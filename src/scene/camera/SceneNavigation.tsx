@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { AgentCompanion } from "./AgentCompanion";
+import type { PortfolioNavigationEngine } from "./portfolioEngine";
 
 import { FOCUS_COLLECTIONS, getAdjacentScene, getFocusItem, SCENE_REGISTRY } from "./sceneRegistry";
 
@@ -9,6 +11,8 @@ import type { FocusCollectionId, SceneId } from "./navigationTypes";
 
 interface Props {
   selectedScene: SceneId;
+  engine: PortfolioNavigationEngine;
+  sceneReady: boolean;
   selectedFocusCollection: FocusCollectionId | null;
   selectedFocusItem: string | null;
   resumeScene: SceneId | null;
@@ -54,6 +58,8 @@ function FadingSceneName({ label }: { label: string }) {
 
 export function SceneNavigation({
   selectedScene,
+  engine,
+  sceneReady,
   selectedFocusCollection,
   selectedFocusItem,
   resumeScene,
@@ -109,10 +115,23 @@ export function SceneNavigation({
     <>
       <nav className="scene-navigation" aria-label="Scene navigation">
         <div
-          className={`scene-navigation-current camera-location${showNavHint ? " is-nav-hint" : ""}`}
-          aria-live="polite"
+          className="scene-navigation-current camera-location"
+          aria-label={currentLabel || undefined}
         >
-          <FadingSceneName label={currentLabel} />
+          {mounted &&
+            introComplete &&
+            sceneReady &&
+            createPortal(
+              <AgentCompanion
+                scene={current}
+                showHint={showNavHint}
+                engine={engine}
+                suppressed={
+                  selectedFocusCollection === "certificates" || poemReaderOpen || photoLightboxOpen
+                }
+              />,
+              document.body,
+            )}
         </div>
       </nav>
       {mounted &&
