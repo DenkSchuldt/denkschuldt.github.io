@@ -106,7 +106,7 @@ export function useCameraKeyboardNavigation(
       }
       if (!system.cameraState.current.introComplete) return;
       const element = event.target as HTMLElement | null;
-      if (element?.matches("input, textarea, select, button, [contenteditable='true']")) return;
+      if (element?.matches("input, textarea, select, button, a, [contenteditable='true']")) return;
       if (event.code === "Space") {
         event.preventDefault();
         system.nextScene();
@@ -153,7 +153,7 @@ export function useCameraTapNavigation(
       const element = event.target as HTMLElement | null;
       if (
         element?.closest(
-          "input, textarea, select, button, [contenteditable='true'], .about-overlay-shell, .poems-overlay-shell",
+          "input, textarea, select, button, a, [contenteditable='true'], .about-overlay-shell, .poems-overlay-shell",
         )
       ) {
         start = null;

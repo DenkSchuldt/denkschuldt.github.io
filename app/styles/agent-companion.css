@@ -1,0 +1,348 @@
+.agent-companion {
+  --orb-size: 60px;
+  --bubble-shift: 0%;
+  --bubble-y: 0%;
+  --companion-edge: max(28px, calc(env(safe-area-inset-right) + 12px));
+  --companion-view-x: calc(100vw - var(--companion-edge) - var(--orb-size) / 2);
+  --speech-center-x: clamp(38px, var(--companion-view-x), calc(100vw - 38px));
+  --speech-gutter-left: max(12px, env(safe-area-inset-left));
+  --speech-gutter-right: max(12px, env(safe-area-inset-right));
+  right: var(--companion-edge);
+  bottom: max(25px, calc(env(safe-area-inset-bottom) + 12px));
+  z-index: 48;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  pointer-events: none;
+  justify-items: center;
+  display: grid;
+  position: fixed;
+}
+.agent-companion[data-positioned="true"] {
+  top: clamp(38px, var(--companion-y), calc(100% - 38px));
+  bottom: auto;
+  right: auto;
+  left: clamp(38px, var(--companion-x), calc(100% - 38px));
+  transform: translate(-50%, -50%);
+}
+.agent-companion-orb {
+  width: var(--orb-size);
+  height: var(--orb-size);
+  isolation: isolate;
+  border: 0;
+  border-radius: 50%;
+  place-items: center;
+  display: grid;
+  position: relative;
+  overflow: hidden;
+}
+.agent-companion-orb {
+  color: inherit;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset -5px -8px 14px #0000006b,
+    3px 9px 17px -3px #0000009e;
+}
+.agent-companion-orb:after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(#ffffffa6, #0000);
+  border-radius: 50%;
+  width: 34%;
+  height: 20%;
+  position: absolute;
+  top: 7%;
+  left: 11%;
+  transform: rotate(-35deg);
+}
+.agent-companion-orb:hover {
+  transform: scale(1.04);
+}
+.agent-companion-orb:active {
+  transform: scale(0.95);
+}
+.agent-companion[data-dragging="true"] .agent-companion-orb {
+  cursor: grabbing;
+  transition: none;
+  transform: scale(1.06);
+}
+.agent-companion-orb:focus-visible {
+  outline-offset: 4px;
+  outline: 2px solid;
+}
+.agent-companion-glyph {
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  place-items: center;
+  display: grid;
+  position: relative;
+}
+.agent-companion-speech {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.agent-companion-message {
+  width: max-content;
+  max-width: min(210px, 100vw - 32px);
+  --speech-enter-x: 0px;
+  --speech-enter-y: 10px;
+  transform: translate(var(--bubble-shift), var(--bubble-y)) scale(1);
+  opacity: 0;
+  color: #f4efe5;
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  background: #0e1113eb;
+  border: 1px solid #eee9df40;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font:
+    500 12px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  transform-origin: center bottom;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  box-shadow: 0 4px 18px #00000052;
+}
+.agent-companion-message:after {
+  top: 100%;
+  right: calc(var(--orb-size) / 2 - 4px);
+  content: "";
+  background: #0e1113;
+  border-bottom: 1px solid #eee9df40;
+  border-right: 1px solid #eee9df40;
+  border-radius: 0 0 2px;
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  transform: translateY(-50%) rotate(45deg);
+}
+.agent-companion[data-align="left"] .agent-companion-message {
+  left: 0;
+  right: auto;
+}
+.agent-companion[data-align="left"] .agent-companion-message:after {
+  right: auto;
+  left: calc(var(--orb-size) / 2 - 4px);
+}
+.agent-companion[data-align="center"] .agent-companion-message {
+  --bubble-shift: -50%;
+  left: 50%;
+  right: auto;
+}
+.agent-companion[data-align="center"] .agent-companion-message:after {
+  left: calc(50% - 4px);
+  right: auto;
+}
+.agent-companion[data-below="true"] .agent-companion-message {
+  top: calc(100% + 12px);
+  bottom: auto;
+  --speech-enter-y: -10px;
+  transform-origin: center top;
+}
+.agent-companion[data-below="true"] .agent-companion-message:after {
+  top: 0;
+  transform: translateY(-50%) rotate(225deg);
+}
+/* When the companion is near the bottom, speak horizontally into free space. */
+.agent-companion[data-speech-side] .agent-companion-message {
+  --bubble-shift: 0%;
+  --bubble-y: -50%;
+  --speech-enter-y: 0px;
+  top: 50%;
+  bottom: auto;
+  transform-origin: center;
+}
+.agent-companion[data-speech-side="left"] .agent-companion-message {
+  left: auto;
+  right: calc(100% + 10px);
+  max-width: min(
+    210px,
+    calc(var(--speech-center-x) - var(--orb-size) / 2 - 10px - var(--speech-gutter-left))
+  );
+  --speech-enter-x: 12px;
+  transform-origin: right center;
+}
+.agent-companion[data-speech-side="right"] .agent-companion-message {
+  right: auto;
+  left: calc(100% + 10px);
+  max-width: min(
+    210px,
+    calc(100vw - var(--speech-center-x) - var(--orb-size) / 2 - 10px - var(--speech-gutter-right))
+  );
+  --speech-enter-x: -12px;
+  transform-origin: left center;
+}
+.agent-companion[data-speech-side="left"] .agent-companion-message::after {
+  top: 50%;
+  left: 100%;
+  right: auto;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.agent-companion[data-speech-side="right"] .agent-companion-message::after {
+  top: 50%;
+  right: 100%;
+  left: auto;
+  transform: translate(50%, -50%) rotate(135deg);
+}
+/* Explicit entry and exit prevent Safari from coalescing a class change
+   and new text into a single unanimated frame. */
+.agent-companion-message:not(.is-dismissed) {
+  animation: companion-speech-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.agent-companion-message.is-dismissed:not(:empty) {
+  animation: companion-speech-exit 300ms cubic-bezier(0.5, 0, 0.75, 0.42) both;
+}
+@keyframes companion-speech-enter {
+  from {
+    opacity: 0;
+    transform: translate(
+        calc(var(--bubble-shift) + var(--speech-enter-x)),
+        calc(var(--bubble-y) + var(--speech-enter-y))
+      )
+      scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--bubble-shift), var(--bubble-y)) scale(1);
+  }
+}
+@keyframes companion-speech-exit {
+  from {
+    opacity: 1;
+    transform: translate(var(--bubble-shift), var(--bubble-y)) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(
+        calc(var(--bubble-shift) + var(--speech-enter-x)),
+        calc(var(--bubble-y) + var(--speech-enter-y))
+      )
+      scale(0.94);
+  }
+}
+@keyframes companion-speech-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes companion-speech-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.agent-companion {
+  transition:
+    opacity 220ms ease,
+    color 300ms ease;
+}
+.agent-companion[data-suppressed="true"] {
+  opacity: 0;
+}
+.agent-companion[data-suppressed="true"] .agent-companion-orb {
+  pointer-events: none;
+}
+@media (width<=640px) {
+  .agent-companion {
+    --companion-edge: max(18px, calc(env(safe-area-inset-right) + 8px));
+    bottom: max(82px, calc(env(safe-area-inset-bottom) + 60px));
+  }
+  .agent-companion[data-near-nav="true"] {
+    --speech-gutter-left: max(70px, calc(env(safe-area-inset-left) + 52px));
+    --speech-gutter-right: max(70px, calc(env(safe-area-inset-right) + 52px));
+  }
+  .agent-companion[data-near-nav="true"][data-speech-side] .agent-companion-message {
+    --bubble-y: -100%;
+    top: calc(50% + 28px);
+    overflow-wrap: anywhere;
+    padding: 6px 9px;
+  }
+  .agent-companion[data-near-nav="true"][data-speech-side] .agent-companion-message::after {
+    top: calc(100% - 28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-companion,
+  .agent-companion-orb {
+    transition: none;
+  }
+  .agent-companion-message:not(.is-dismissed) {
+    animation: companion-speech-fade-in 280ms ease both;
+  }
+  .agent-companion-message.is-dismissed:not(:empty) {
+    animation: companion-speech-fade-out 240ms ease both;
+  }
+}
+/* Translucent shaded glass, no opaque core or extra render surface. */
+.agent-companion-orb {
+  background:
+    radial-gradient(
+      ellipse at 23% 17%,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.29) 10%,
+      transparent 27%
+    ),
+    radial-gradient(ellipse at 78% 80%, rgba(226, 248, 255, 0.39) 0%, transparent 35%),
+    radial-gradient(
+      circle at 36% 30%,
+      rgba(255, 255, 255, 0.17) 0%,
+      rgba(225, 238, 247, 0.045) 49%,
+      rgba(7, 15, 24, 0.16) 75%,
+      rgba(227, 244, 255, 0.24) 94%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 2px 3px 6px rgba(255, 255, 255, 0.31),
+    inset -3px -4px 9px rgba(12, 24, 38, 0.2),
+    2px 5px 14px -4px rgba(0, 0, 0, 0.38);
+}
+@supports (color: color-mix(in srgb, currentColor, transparent)) {
+  .agent-companion-orb {
+    background:
+      radial-gradient(
+        ellipse at 23% 17%,
+        rgba(255, 255, 255, 0.82) 0%,
+        rgba(255, 255, 255, 0.29) 10%,
+        transparent 27%
+      ),
+      radial-gradient(
+        ellipse at 78% 80%,
+        color-mix(in srgb, currentColor 38%, transparent) 0%,
+        transparent 35%
+      ),
+      radial-gradient(
+        circle at 36% 30%,
+        color-mix(in srgb, currentColor 16%, transparent) 0%,
+        transparent 49%,
+        rgba(7, 15, 24, 0.16) 75%,
+        color-mix(in srgb, currentColor 24%, transparent) 94%,
+        rgba(255, 255, 255, 0.58) 100%
+      );
+  }
+}
+.agent-companion-orb::after {
+  width: 32%;
+  height: 15%;
+  opacity: 0.82;
+}
+.agent-companion-glyph {
+  background: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
