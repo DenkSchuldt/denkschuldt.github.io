@@ -179,6 +179,8 @@ test("GET /projects renders Selected Work, experience, and project links", async
   assert.match(main, /Jelou/);
   assert.match(main, /href="https:\/\/www\.npmjs\.com\/package\/@denkschuldt\/react-dialog"/);
   assert.match(main, /href="https:\/\/denkschuldt\.github\.io\/360"/);
+  assert.match(main, /AgentGlyph/);
+  assert.match(main, /href="https:\/\/denkschuldt\.github\.io\/Agent-Glyph\/"/);
 });
 
 test("GET /certificates renders certificate titles and credential links", async () => {
