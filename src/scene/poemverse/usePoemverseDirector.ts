@@ -62,6 +62,7 @@ interface PoemverseDirectorOptions {
   skyStage: SkyStage;
   featuredSlug: string | null;
   reducedMotion: boolean;
+  fractured: boolean;
 }
 
 const TABLET_SURFACE = new THREE.Plane(
@@ -102,6 +103,7 @@ export function usePoemverseDirector({
   skyStage,
   featuredSlug,
   reducedMotion,
+  fractured,
 }: PoemverseDirectorOptions) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
@@ -204,7 +206,10 @@ export function usePoemverseDirector({
       state.starPosition.copy(spawn);
       state.previousStarPosition.copy(spawn);
       ceiling.placeDecal(state.plan.landing, state.plan.away);
-      skyStage.rebuild(layout, state.plan.sky, state.plan.landing, ceiling.orientation);
+      skyStage.rebuild(layout, state.plan.sky, state.plan.landing, ceiling.orientation, {
+        fractured,
+        reducedMotion,
+      });
       camera.getWorldDirection(cameraForward);
       gaze.aimAt(
         cameraForward
@@ -213,7 +218,7 @@ export function usePoemverseDirector({
       );
       if (!reducedMotion) stardust.emitBurst(spawn, time, 26, false);
     },
-    [camera, ceiling, featuredSlug, gaze, gl, reducedMotion, skyStage, stardust, store],
+    [camera, ceiling, featuredSlug, fractured, gaze, gl, reducedMotion, skyStage, stardust, store],
   );
 
   const releaseInk = useCallback(

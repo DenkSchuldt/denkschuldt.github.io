@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 
 import { useThree } from "@react-three/fiber";
 
+import { useRealityFracture } from "../reality";
 import { useRenderDemand } from "../runtime/render-scheduler";
 import { useWorkingSetStore } from "../runtime/working-set";
 import { InkStardust } from "./inkStardust";
@@ -32,6 +33,7 @@ export function Poemverse({
   reducedMotion,
   onSelectPoem,
 }: PoemverseProps) {
+  const fractured = Boolean(useRealityFracture());
   const workingSet = useWorkingSetStore();
   const renderDemand = useRenderDemand("poemverse-assets");
   const gl = useThree((state) => state.gl);
@@ -56,6 +58,7 @@ export function Poemverse({
     skyStage,
     featuredSlug,
     reducedMotion,
+    fractured,
   });
   useConstellationPointer({ store, skyStage, onSelectPoem });
 

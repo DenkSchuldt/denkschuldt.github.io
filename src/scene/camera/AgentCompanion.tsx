@@ -82,7 +82,7 @@ export function AgentCompanion({
       return;
     }
     if (transitioning) {
-      instance.pause();
+      instance.resume();
       instance.setState("thinking");
       return;
     }

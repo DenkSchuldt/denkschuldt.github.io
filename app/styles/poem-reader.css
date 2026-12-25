@@ -821,3 +821,190 @@
     transition: none;
   }
 }
+
+/* The multiverse changes the ink, not the underlying poem or its navigation. */
+.poem-incursion-slot {
+  position: relative;
+  margin-bottom: 1.5em;
+}
+.poem-reader-body .poem-incursion-slot p {
+  margin: 0;
+}
+.poem-incursion-current {
+  color: var(--ink-color, #2a211b);
+}
+.poem-incursion-current.is-displaced {
+  color: var(--ink-color, #3c405e);
+}
+/* Independent opacity envelopes keep the ink alive without changing glyph metrics. */
+.poem-incursion-current,
+.poem-incursion-line {
+  transform: var(--ink-transform, none);
+  transform-origin: 0 50%;
+}
+.poem-reader-body .poem-incursion-current {
+  white-space: normal;
+}
+.poem-incursion-line {
+  display: block;
+  white-space: pre-line;
+}
+.poem-incursion-ink {
+  animation: poem-incursion-ink var(--ink-duration) ease-in-out var(--ink-delay) infinite;
+}
+@keyframes poem-incursion-ink {
+  0%,
+  13%,
+  90%,
+  100% {
+    opacity: 1;
+  }
+  38%,
+  65% {
+    opacity: var(--ink-floor);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poem-incursion-current,
+  .poem-incursion-line {
+    transform: none;
+  }
+  .poem-incursion-ink {
+    animation: none;
+  }
+}
+
+/* Keep the scroll anchor explicit, and place the visual disturbance outside the ink. */
+.poem-reader.is-fractured .poem-reader-content {
+  overflow-anchor: none;
+}
+.poem-incursion-loading {
+  min-height: 35vh;
+}
+.poem-incursion-pulse {
+  position: fixed;
+  inset: 52px 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 0% 28%, rgba(105, 154, 168, 0.48), transparent 15%),
+    radial-gradient(ellipse at 100% 72%, rgba(126, 96, 174, 0.45), transparent 15%);
+  animation: poem-incursion-pulse 950ms ease-out both;
+}
+@keyframes poem-incursion-pulse {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poem-incursion-pulse {
+    display: none;
+  }
+}
+
+/* Fissures are behind the live text and controls; the original paper stays untouched. */
+.poem-reader.is-fractured .poem-reader-backdrop {
+  background:
+    radial-gradient(ellipse at 15% 16%, #7bbcd9 0%, transparent 66%),
+    radial-gradient(ellipse at 92% 86%, #b0a0e5 0%, transparent 62%),
+    radial-gradient(ellipse at 92% 6%, #f9bb79 0%, transparent 60%),
+    radial-gradient(ellipse at 12% 98%, #75c8ba 0%, transparent 55%),
+    linear-gradient(135deg, #e5e6ea, #f6e4cd 48%, #d3caeb);
+  opacity: 1;
+  overflow: hidden;
+}
+/* Two different reality palettes dissolve into each other behind the reading plane. */
+.poem-reader.is-fractured .poem-reader-backdrop::before,
+.poem-reader.is-fractured .poem-reader-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+.poem-reader.is-fractured .poem-reader-backdrop::before {
+  background:
+    radial-gradient(ellipse at 0% 74%, #70bde3 0%, transparent 66%),
+    radial-gradient(ellipse at 100% 15%, #74c9bd 0%, transparent 59%),
+    radial-gradient(ellipse at 87% 100%, #f2b17d 0%, transparent 55%),
+    linear-gradient(155deg, #d5dbe3, #ebe3f4 50%, #e7d0bd);
+  animation: poem-reality-palette 13s ease-in-out infinite alternate;
+}
+.poem-reader.is-fractured .poem-reader-backdrop::after {
+  background: radial-gradient(ellipse at 48% 46%, rgba(255, 250, 241, 0.62), transparent 69%);
+}
+@keyframes poem-reality-palette {
+  0%,
+  12% {
+    opacity: 0.05;
+  }
+  88%,
+  100% {
+    opacity: 0.95;
+  }
+}
+.poem-reader-fracture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.poem-fracture-shards {
+  fill: #464163;
+  opacity: 0.27;
+}
+.poem-fracture-shards path:nth-child(1) {
+  fill: #1c72b8;
+}
+.poem-fracture-shards path:nth-child(2) {
+  fill: #bb5f29;
+}
+.poem-fracture-shards path:nth-child(3) {
+  fill: #0c827e;
+}
+.poem-fracture-shards path:nth-child(4) {
+  fill: #573dc4;
+}
+.poem-fracture-edge {
+  stroke: #594c70;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.56;
+}
+.poem-fracture-edge path,
+.poem-fracture-light path {
+  vector-effect: non-scaling-stroke;
+}
+.poem-fracture-light {
+  stroke: #e3ffff;
+  stroke-width: 0.85;
+  stroke-linejoin: round;
+  opacity: 0.78;
+  animation: poem-fracture-breathe 5.8s ease-in-out infinite alternate;
+}
+@keyframes poem-fracture-breathe {
+  from {
+    opacity: 0.36;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poem-fracture-light,
+  .poem-reader.is-fractured .poem-reader-backdrop::before {
+    animation: none;
+  }
+  .poem-reader.is-fractured .poem-reader-backdrop::before {
+    opacity: 0.4;
+  }
+}
