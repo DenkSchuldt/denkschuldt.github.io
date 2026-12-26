@@ -9,14 +9,15 @@ import {
   advanceIncursions,
   chooseIncursionDonors,
   createIncursionSlots,
+  getIncursionArtwork,
   getIncursionFragments,
   seedIncursions,
   selectOffscreenSlots,
 } from "./poemIncursions";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { PoemRecord } from "../content/poems";
-import type { IncursionSlot, PoemFragment } from "./poemIncursions";
+import type { IncursionArtwork, IncursionSlot, PoemFragment } from "./poemIncursions";
 
 function fragmentLanguage(language: string) {
   if (/^(en|eng|english)$/i.test(language)) return "en";
@@ -95,10 +96,19 @@ interface Props {
   slug: string;
   language: string;
   poems: readonly PoemRecord[];
+  baseImage: string | null;
+  renderArtwork: (artwork: readonly IncursionArtwork[]) => ReactNode;
 }
 
 /** Incursions follow the reader, never the clock or the stanza being read. */
-export function PoemIncursionBody({ paragraphs, slug, language, poems }: Props) {
+export function PoemIncursionBody({
+  paragraphs,
+  slug,
+  language,
+  poems,
+  baseImage,
+  renderArtwork,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [inkSeed] = useState(() => Math.random().toString(36));
   const [donors] = useState(() => chooseIncursionDonors(poems, slug));
@@ -209,19 +219,22 @@ export function PoemIncursionBody({ paragraphs, slug, language, poems }: Props) 
   }, [pool, ready]);
 
   return (
-    <div className="poem-reader-body poem-reader-body-incursion" ref={rootRef} aria-busy={!ready}>
-      {!ready ? (
-        <p className="poem-reader-status poem-incursion-loading">Loading poem…</p>
-      ) : (
-        slots.map((slot, index) =>
-          slot.original.text.trim() === "***" ? (
-            <hr key={slot.original.id} className="poem-reader-section-break" />
-          ) : (
-            <IncursionStanza key={slot.original.id} slot={slot} index={index} inkSeed={inkSeed} />
-          ),
-        )
-      )}
-      {pulse > 0 && <span key={pulse} className="poem-incursion-pulse" aria-hidden="true" />}
-    </div>
+    <>
+      <div className="poem-reader-body poem-reader-body-incursion" ref={rootRef} aria-busy={!ready}>
+        {!ready ? (
+          <p className="poem-reader-status poem-incursion-loading">Loading poem…</p>
+        ) : (
+          slots.map((slot, index) =>
+            slot.original.text.trim() === "***" ? (
+              <hr key={slot.original.id} className="poem-reader-section-break" />
+            ) : (
+              <IncursionStanza key={slot.original.id} slot={slot} index={index} inkSeed={inkSeed} />
+            ),
+          )
+        )}
+        {pulse > 0 && <span key={pulse} className="poem-incursion-pulse" aria-hidden="true" />}
+      </div>
+      {renderArtwork(getIncursionArtwork(slots, donors, baseImage))}
+    </>
   );
 }

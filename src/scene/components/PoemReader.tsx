@@ -9,10 +9,12 @@ import { readablePoemDate } from "../content/poems";
 import { useWorkingSetStore } from "../runtime/working-set";
 import { useRealityFracture } from "../reality/RealityProvider";
 import { PoemIncursionBody } from "./PoemIncursionBody";
+import { PoemFractureArtwork } from "./PoemFractureArtwork";
 import { samplePoemGlyphs } from "./poemGlyphSampler";
 
 import type { ComponentType, ReactNode } from "react";
 import type { PoemRecord } from "../content/poems";
+import type { IncursionArtwork } from "./poemIncursions";
 import type { PoemGlyphSample } from "./poemGlyphSampler";
 
 type ReactDialogProps = {
@@ -392,6 +394,38 @@ export function PoemReader({
   const isLoved = Boolean(slug && lovedPoems[slug]);
   if (!open) return null;
 
+  function renderArtwork(artwork: readonly IncursionArtwork[] = []) {
+    if (!displayRecord?.imageUrl) return null;
+    return (
+      <>
+        <figure className="poem-reader-polaroid" data-tilt={poemImageTilt(displayRecord.slug)}>
+          <PoemFractureArtwork
+            imageUrl={displayRecord.imageUrl}
+            title={displayRecord.title}
+            artwork={artwork}
+          />
+          <figcaption className="poem-reader-image-caption">
+            <span>{displayRecord.title}</span>
+            <time dateTime={displayRecord.date}>{readablePoemDate(displayRecord.date)}</time>
+          </figcaption>
+        </figure>
+        <div className="poem-reader-image-actions" aria-label="Poem actions">
+          <PoemActionButtons
+            isCommentOpen={commentOpen}
+            isCommentSending={commentSending}
+            isHeartAnimating={heartAnimating}
+            isLoved={isLoved}
+            isPoemAvailable
+            shareLabel={shareLabel}
+            onComment={() => setCommentOpen(true)}
+            onLove={lovePoem}
+            onShare={copyUrl}
+          />
+        </div>
+      </>
+    );
+  }
+
   return (
     <section
       className={`poem-reader${heartAnimating ? " is-love-feedback" : ""}${fracture ? " is-fractured" : ""}`}
@@ -484,53 +518,24 @@ export function PoemReader({
                     slug={displayRecord.slug}
                     language={displayRecord.language}
                     poems={poems}
+                    baseImage={displayRecord.imageUrl}
+                    renderArtwork={renderArtwork}
                   />
                 ) : (
-                  <div className="poem-reader-body">
-                    {paragraphs.map((paragraph, index) =>
-                      paragraph === "***" ? (
-                        <hr
-                          key={`${displayRecord.slug}-${index}`}
-                          className="poem-reader-section-break"
-                        />
-                      ) : (
-                        <p key={`${displayRecord.slug}-${index}`}>{paragraph}</p>
-                      ),
-                    )}
-                  </div>
-                )}
-                {displayRecord.imageUrl && (
                   <>
-                    <figure
-                      className="poem-reader-polaroid"
-                      data-tilt={poemImageTilt(displayRecord.slug)}
-                    >
-                      <img
-                        className="poem-reader-image"
-                        src={displayRecord.imageUrl}
-                        alt={`Artwork for ${displayRecord.title}`}
-                        loading="lazy"
-                      />
-                      <figcaption className="poem-reader-image-caption">
-                        <span>{displayRecord.title}</span>
-                        <time dateTime={displayRecord.date}>
-                          {readablePoemDate(displayRecord.date)}
-                        </time>
-                      </figcaption>
-                    </figure>
-                    <div className="poem-reader-image-actions" aria-label="Poem actions">
-                      <PoemActionButtons
-                        isCommentOpen={commentOpen}
-                        isCommentSending={commentSending}
-                        isHeartAnimating={heartAnimating}
-                        isLoved={isLoved}
-                        isPoemAvailable
-                        shareLabel={shareLabel}
-                        onComment={() => setCommentOpen(true)}
-                        onLove={lovePoem}
-                        onShare={copyUrl}
-                      />
+                    <div className="poem-reader-body">
+                      {paragraphs.map((paragraph, index) =>
+                        paragraph === "***" ? (
+                          <hr
+                            key={`${displayRecord.slug}-${index}`}
+                            className="poem-reader-section-break"
+                          />
+                        ) : (
+                          <p key={`${displayRecord.slug}-${index}`}>{paragraph}</p>
+                        ),
+                      )}
                     </div>
+                    {renderArtwork()}
                   </>
                 )}
               </>
