@@ -158,3 +158,36 @@ export function selectOffscreenSlots(
   const candidates = forward ? [...above, ...below] : [...below, ...above];
   return candidates.map((region) => region.index);
 }
+
+export interface IncursionArtwork {
+  slug: string;
+  imageUrl: string;
+  mask: "anime" | "blueprint" | "abyss" | "gray";
+  active: boolean;
+}
+
+const ARTWORK_MASKS = ["anime", "blueprint", "abyss", "gray"] as const;
+
+export function getIncursionArtwork(
+  slots: readonly IncursionSlot[],
+  donors: readonly PoemRecord[],
+  baseImage: string | null,
+): IncursionArtwork[] {
+  const activeSlugs = new Set(slots.map(({ current }) => current.sourceSlug));
+  const activeImages = new Set(
+    donors.filter((donor) => activeSlugs.has(donor.slug)).map((donor) => donor.imageUrl),
+  );
+  const images = new Set(baseImage ? [baseImage] : []);
+  return donors.slice(0, ARTWORK_MASKS.length).flatMap((donor, index) => {
+    if (!donor.imageUrl || images.has(donor.imageUrl)) return [];
+    images.add(donor.imageUrl);
+    return [
+      {
+        slug: donor.slug,
+        imageUrl: donor.imageUrl,
+        mask: ARTWORK_MASKS[index],
+        active: activeImages.has(donor.imageUrl),
+      },
+    ];
+  });
+}

@@ -101,3 +101,35 @@ test("ink keeps the complete text and gives independent fragments a stable visua
     }
   }
 });
+
+test("artwork follows current stanza sources, keeps stable masks, and excludes repeated images", async () => {
+  const { getIncursionArtwork } = await import("../src/scene/components/poemIncursions.ts");
+  const original = createIncursionSlots(["One.", "Two.", "Three."], "a", "en");
+  const donors = [
+    { ...poems[1], imageUrl: "/b.webp" },
+    { ...poems[2], imageUrl: "/c.webp" },
+    { ...poems[3], imageUrl: null },
+    { ...poems[4], imageUrl: "/a.webp" },
+  ];
+  const fragments = getIncursionFragments(donors);
+  const mixed = seedIncursions(original, fragments, () => 0);
+  assert.deepEqual(getIncursionArtwork(original, donors, "/a.webp"), [
+    { slug: "b", imageUrl: "/b.webp", mask: "anime", active: false },
+    { slug: "c", imageUrl: "/c.webp", mask: "blueprint", active: false },
+  ]);
+  const layers = getIncursionArtwork(mixed, donors, "/a.webp");
+  assert.deepEqual(
+    layers.map(({ slug, active }) => [slug, active]),
+    [
+      ["b", true],
+      ["c", false],
+    ],
+  );
+  const revised = advanceIncursions(mixed, fragments, [0], () => 0.5);
+  const revisedLayers = getIncursionArtwork(revised, donors, "/a.webp");
+  const sources = new Set(revised.map(({ current }) => current.sourceSlug));
+  for (const layer of revisedLayers) {
+    assert.equal(layer.active, sources.has(layer.slug));
+    assert.equal(layer.mask, layers.find(({ slug }) => slug === layer.slug).mask);
+  }
+});

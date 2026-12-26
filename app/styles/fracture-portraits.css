@@ -102,3 +102,39 @@
     mask-position: var(--fracture-mask-rest);
   }
 }
+
+.poem-fracture-artwork {
+  position: relative;
+}
+
+.poem-fracture-artwork-slot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease-in-out;
+}
+
+.poem-fracture-artwork-slot[data-active="true"][data-loaded="true"] {
+  opacity: 1;
+}
+
+.poem-fracture-artwork .fracture-portrait-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.poem-fracture-artwork .fracture-portrait-gray {
+  filter: none;
+}
+
+.poem-fracture-artwork[data-visible="false"] .fracture-portrait-layer,
+.poem-fracture-artwork-slot[data-active="false"] .fracture-portrait-layer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poem-fracture-artwork-slot {
+    transition: none;
+  }
+}
