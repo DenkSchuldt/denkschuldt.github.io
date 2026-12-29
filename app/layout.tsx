@@ -1,4 +1,4 @@
-import { SITE } from "../src/content/site.ts";
+import { SITE, SITE_DEFAULT_OG_IMAGE } from "../src/content/site.ts";
 
 import type { Metadata } from "next";
 
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/preview.png",
+        url: SITE_DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: SITE_TITLE,
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/preview.png"],
+    images: [SITE_DEFAULT_OG_IMAGE],
   },
 };
 
