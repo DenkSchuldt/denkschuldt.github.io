@@ -249,6 +249,30 @@ test("core routes carry their own title, description, and canonical URL", async 
   }
 });
 
+test("shareable scenes expose distinct versioned social images", async () => {
+  const scenes = ["home", "about", "projects", "certificates", "phone", "poems"];
+
+  for (const scene of scenes) {
+    const route = scene === "home" ? "index" : scene;
+    const markup = await clientAsset(`${route}.html`);
+    const image = `/og/v2/${scene}.jpg`;
+    const url = `https://denkschuldt.github.io${image}`;
+    assert.ok(markup.includes(`property="og:image" content="${url}"`));
+    assert.ok(markup.includes(`name="twitter:image" content="${url}"`));
+    assert.match(markup, /property="og:image:width" content="1200"/);
+    assert.match(markup, /property="og:image:height" content="630"/);
+
+    const asset = await readFile(new URL(`../dist/client${image}`, import.meta.url));
+    assert.equal(asset.readUInt16BE(0), 0xffd8, `${scene} should be a JPEG`);
+  }
+
+  const wall = await clientAsset("wall.html");
+  assert.doesNotMatch(wall, /\/og\/v2\/(wall|world)\.jpg/);
+
+  const poem = await clientAsset("poems/quiero.html");
+  assert.doesNotMatch(poem, /property="og:image" content="[^"]*\/og\/v2\//);
+});
+
 test("the homepage canonical matches its sitemap and JSON-LD form", async () => {
   const markup = await html("/");
   assert.match(markup, /<link rel="canonical" href="https:\/\/denkschuldt\.github\.io\/"/);

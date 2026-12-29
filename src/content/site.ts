@@ -58,6 +58,8 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
   },
 ];
 
+export const SITE_DEFAULT_OG_IMAGE = "/og/v2/home.jpg";
+
 export interface SiteRoute {
   path: string;
   title: string;
@@ -72,7 +74,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
     title: "Denny K. Schuldt",
     description: SITE.description,
     indexable: true,
-    ogImage: "/preview.png",
+    ogImage: SITE_DEFAULT_OG_IMAGE,
   },
   {
     path: "/about",
@@ -81,7 +83,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
       "Denny K. Schuldt brings over a decade of experience in software engineering, UX, " +
       "and product strategy to building intuitive, human experiences.",
     indexable: true,
-    ogImage: "/og/about.jpg",
+    ogImage: "/og/v2/about.jpg",
   },
   {
     path: "/projects",
@@ -90,7 +92,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
       "Selected work by Denny K. Schuldt across product strategy, software engineering, " +
       "logistics platforms, AI-enabled products, and independent experiments.",
     indexable: true,
-    ogImage: "/og/projects.jpg",
+    ogImage: "/og/v2/projects.jpg",
   },
   {
     path: "/certificates",
@@ -99,20 +101,20 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
       "Professional certifications earned by Denny K. Schuldt in UX, AI, accessibility, " +
       "business analytics, and product management.",
     indexable: true,
-    ogImage: "/og/certificates.jpg",
+    ogImage: "/og/v2/certificates.jpg",
   },
   {
     path: "/phone",
     title: "Phone — Denny K. Schuldt",
     description: PHONE_SUMMARY,
     indexable: true,
-    ogImage: "/og/phone.jpg",
+    ogImage: "/og/v2/phone.jpg",
   },
   {
     path: "/poems",
     title: "Poems — Denny K. Schuldt",
     description: POEMS_DESCRIPTION,
     indexable: true,
-    ogImage: "/og/poems.jpg",
+    ogImage: "/og/v2/poems.jpg",
   },
 ];

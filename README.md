@@ -4,7 +4,7 @@ Un estudio creativo nocturno convertido en una experiencia WebGL interactiva. El
 recorre mediante movimientos de cámara cinematográficos para descubrir proyectos, poemas,
 certificados y otros rincones del espacio.
 
-[![Vista previa del portfolio](public/preview.png)](https://denkschuldt.github.io/)
+[![Vista previa del portfolio](public/og/v2/home.jpg)](https://denkschuldt.github.io/)
 
 **Sitio:** [denkschuldt.github.io](https://denkschuldt.github.io/)
 
