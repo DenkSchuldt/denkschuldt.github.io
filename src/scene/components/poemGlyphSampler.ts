@@ -18,27 +18,42 @@ const COVERAGE_THRESHOLD = 110;
 const SKIPPED_ANCESTORS = "figure, button, .poem-reader-image-actions";
 const WHITESPACE = /\s/;
 
-export function samplePoemGlyphs(root: HTMLElement): PoemGlyphSample | null {
+export function samplePoemGlyphs(root: HTMLElement, cropToRoot = false): PoemGlyphSample | null {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewportWidth);
-  canvas.height = Math.ceil(viewportHeight);
+  const rootBounds = cropToRoot ? root.getBoundingClientRect() : null;
+  const originX = rootBounds ? Math.max(0, Math.floor(rootBounds.left) - 4) : 0;
+  const originY = rootBounds ? Math.max(0, Math.floor(rootBounds.top) - 4) : 0;
+  const rightEdge = rootBounds
+    ? Math.min(viewportWidth, Math.ceil(rootBounds.right) + 4)
+    : viewportWidth;
+  const bottomEdge = rootBounds
+    ? Math.min(viewportHeight, Math.ceil(rootBounds.bottom) + 4)
+    : viewportHeight;
+  canvas.width = Math.max(0, Math.ceil(rightEdge - originX));
+  canvas.height = Math.max(0, Math.ceil(bottomEdge - originY));
+  if (!canvas.width || !canvas.height) return null;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return null;
 
   context.fillStyle = "#000";
   context.textBaseline = "alphabetic";
+  context.translate(-originX, -originY);
   const bounds = rasterizeVisibleGlyphs(root, context, viewportWidth, viewportHeight);
   if (!bounds) return null;
 
-  const left = Math.max(0, Math.floor(bounds.left));
-  const top = Math.max(0, Math.floor(bounds.top));
-  const width = Math.min(canvas.width, Math.ceil(bounds.right)) - left;
-  const height = Math.min(canvas.height, Math.ceil(bounds.bottom)) - top;
+  const left = Math.max(originX, Math.floor(bounds.left));
+  const top = Math.max(originY, Math.floor(bounds.top));
+  const width = Math.min(originX + canvas.width, Math.ceil(bounds.right)) - left;
+  const height = Math.min(originY + canvas.height, Math.ceil(bounds.bottom)) - top;
   if (width <= 0 || height <= 0) return null;
 
-  return collectCoveredPoints(context.getImageData(left, top, width, height), left, top);
+  return collectCoveredPoints(
+    context.getImageData(left - originX, top - originY, width, height),
+    left,
+    top,
+  );
 }
 
 function rasterizeVisibleGlyphs(
@@ -60,8 +75,9 @@ function rasterizeVisibleGlyphs(
     context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const isUppercase = style.textTransform === "uppercase";
     const metrics = context.measureText("Hg");
-    const ascent = metrics.fontBoundingBoxAscent;
-    const fontHeight = ascent + metrics.fontBoundingBoxDescent;
+    const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
+    const fontHeight =
+      ascent + (metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent);
     const data = text.data;
 
     for (let index = 0; index < data.length;) {

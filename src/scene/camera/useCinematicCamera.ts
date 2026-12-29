@@ -48,8 +48,8 @@ const normalizeLocation = (value: InitialNavigation) =>
   typeof value === "string" ? locationFromTarget(value) : value;
 const CAMERA_DEFAULTS = {
   pauseTransitions: false,
-  openingDuration: 13.5,
-  openingHold: 10.2,
+  openingDuration: 9.1,
+  openingHold: 5.8,
   fadeDuration: 3.2,
   transitionSpeed: 1,
   aboutTransitionSpeed: 1.2,

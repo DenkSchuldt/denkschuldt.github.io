@@ -51,7 +51,7 @@
   color: rgba(244, 239, 229, 0.82);
   background: #030303;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.82);
-  animation: opening-credits-background 10.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: opening-credits-background 6s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 .opening-credit {
   position: absolute;
@@ -61,7 +61,7 @@
 .opening-credit-identity {
   top: 18%;
   left: clamp(28px, 7vw, 112px);
-  animation: opening-credit-identity 4.5s cubic-bezier(0.65, 0, 0.35, 1) 0.8s both;
+  animation: opening-credit-identity 2.65s cubic-bezier(0.65, 0, 0.35, 1) 0.35s both;
 }
 .opening-credit-name,
 .opening-credit-dimensions {
@@ -90,11 +90,11 @@
   font-weight: 400;
   line-height: 1.3;
   text-align: right;
-  animation: opening-credit-thesis 4.8s cubic-bezier(0.65, 0, 0.35, 1) 5s both;
+  animation: opening-credit-thesis 2.9s cubic-bezier(0.65, 0, 0.35, 1) 2.8s both;
 }
 @keyframes opening-credits-background {
   0%,
-  92% {
+  90% {
     opacity: 1;
   }
   100% {
@@ -154,5 +154,36 @@
   .opening-credit-identity,
   .opening-credit-thesis {
     opacity: 1;
+  }
+}
+
+.opening-stardust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.has-opening-stardust {
+  animation-name: opening-stardust-reveal;
+}
+
+.has-opening-stardust .opening-credit {
+  animation: none;
+}
+
+.has-opening-stardust .opening-stardust {
+  visibility: visible;
+}
+
+@keyframes opening-stardust-reveal {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }

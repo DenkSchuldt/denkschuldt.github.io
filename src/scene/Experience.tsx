@@ -17,6 +17,8 @@ import { shouldSyncRouteShot } from "./camera/cameraNavigation";
 import { CinematicFade } from "./camera/CinematicFade";
 import { NavigationDebugPanel } from "./camera/NavigationDebugPanel";
 import { OpeningCredits } from "./camera/OpeningCredits";
+import { RoomMotionLook } from "./camera/roomMotionLook";
+import { useRoomMotion } from "./camera/useRoomMotion";
 import { SceneNavigation } from "./camera/SceneNavigation";
 import { pathForFocus, pathForScene, requireScenePath } from "./camera/sceneRoutes";
 import {
@@ -204,6 +206,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
     [],
   );
   const qualityProfile = useRenderingQuality((state) => state.profile);
+  const smartTv = useRenderingQuality(({ preliminary }) => Boolean(preliminary.smartTv));
   const qualityFeatures = useRenderingQuality((state) => state.features);
   const currentDpr = useRenderingQuality((state) => state.adaptive.currentDpr);
   const [renderIsolation, setRenderIsolation] = useState(DEFAULT_RENDER_ISOLATION);
@@ -247,6 +250,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
   const phoneProjectionRef = useMemo(() => createScreenProjection(), []);
   const poemverse = useMemo(() => createPoemverseStore(), []);
   const cameraGaze = useMemo(() => new CameraGaze(), []);
+  const roomMotion = useMemo(() => new RoomMotionLook(), []);
   const poemverseState = usePoemverse(poemverse);
   const poemversePhase = poemverseState.phase;
   const isMobileViewport = useMediaQuery(MOBILE_RENDERING_MEDIA_QUERY);
@@ -308,6 +312,11 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
   const cameraSystem = useCinematicNavigation(route, route.directEntry, {
     onNavigate: commitNavigation,
   });
+  const showMotionPermissionGate = useRoomMotion(
+    roomMotion,
+    cameraSystem.selectedScene === "opening",
+    cameraSystem.cameraState,
+  );
   const { skipIntro } = cameraSystem;
   const onReturningOpeningVisit = useCallback(() => skipIntro(), [skipIntro]);
 
@@ -810,6 +819,7 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
                     phoneScreenRef={phoneScreenRef}
                     phoneProjectionRef={phoneProjectionRef}
                     cameraGaze={cameraGaze}
+                    roomMotion={roomMotion}
                     poemverse={poemverseMounted ? poemverse : null}
                     featuredPoemSlug={poemsContent.poems[0]?.slug ?? null}
                     onSelectPoem={openPoemBySlug}
@@ -831,6 +841,8 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
             <OpeningCredits
               isOpening={cameraSystem.selectedScene === "opening"}
               reducedMotion={cameraSystem.reducedMotion}
+              mobile={isMobileViewport}
+              smartTv={smartTv}
               replayKey={cameraSystem.introVersion}
               onReturningVisit={onReturningOpeningVisit}
             />
@@ -949,6 +961,13 @@ function ExperienceContent({ initialPath = "/" }: { initialPath?: string }) {
             reducedMotion={cameraSystem.reducedMotion}
             onComplete={onCinematicFadeComplete}
           />
+          {showMotionPermissionGate && (
+            <button
+              type="button"
+              className="room-motion-permission-gate"
+              aria-label="Enable motion exploration"
+            />
+          )}
           <QualityPreferenceControl />
           {performanceDiagnostics.enabled && <PerformanceOverlay />}
         </div>
