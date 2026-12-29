@@ -21,6 +21,7 @@ import { measurePerformanceTask } from "../diagnostics/performance/performanceSt
 import { useRenderDemand } from "../runtime/render-scheduler";
 
 import type { CameraGaze } from "./cameraGaze";
+import type { RoomMotionLook } from "./roomMotionLook";
 import type { CameraNavigationState } from "./navigationTypes";
 import type { CameraTargetId, ResolvedCameraTarget } from "./cameraTypes";
 import type { ShotTransition } from "./shotTypes";
@@ -61,6 +62,7 @@ interface Props {
   onResponsiveMode?: (mode: string) => void;
   onIntroState?: (active: boolean, completed: boolean) => void;
   gaze?: CameraGaze;
+  roomMotion: RoomMotionLook;
 }
 
 const startPosition = new THREE.Vector3();
@@ -73,6 +75,7 @@ const baseLook = new THREE.Vector3();
 const targetPosition = new THREE.Vector3();
 const travelDirection = new THREE.Vector3();
 const certificateBrowseOffset = new THREE.Vector2();
+const motionDirection = new THREE.Vector3();
 
 function tuneTarget(
   target: ResolvedCameraTarget,
@@ -108,6 +111,7 @@ function applyCertificateFocus(
 export function CameraRig(props: Props) {
   const { camera, size } = useThree();
   const renderDemand = useRenderDemand("camera-breathing");
+  const motionDemand = useRenderDemand("room-motion-look");
   const requestedBreathing = resolveCameraTarget(
     props.requestedTarget,
     size.width / size.height,
@@ -205,6 +209,14 @@ export function CameraRig(props: Props) {
       ? { ...focusedResolved, waypoint: waypointOverride }
       : focusedResolved;
 
+    // Continue from the view the visitor actually sees, not the unrotated establishing shot.
+    if (props.roomMotion.hasOffset) {
+      const distance = baseLook.distanceTo(basePosition);
+      camera.getWorldDirection(motionDirection);
+      baseLook.copy(basePosition).addScaledVector(motionDirection, distance);
+    }
+    props.roomMotion.reset();
+
     startPosition.copy(basePosition);
     startLook.copy(baseLook);
     endPosition.set(...next.position);
@@ -235,7 +247,17 @@ export function CameraRig(props: Props) {
     transitioning.current = true;
   };
 
-  const composeGaze = () => props.gaze?.apply(camera);
+  const composeGaze = (delta: number, allowMotion: boolean) => {
+    props.gaze?.apply(camera);
+    const isRoomShot = activeId.current === "opening" || activeId.current === "workspace";
+    if (props.reducedMotion) {
+      props.roomMotion.reset();
+      return;
+    }
+    if (!allowMotion || !isRoomShot || !introComplete.current) return;
+
+    if (props.roomMotion.apply(camera, delta)) motionDemand.invalidate("camera-motion");
+  };
 
   useFrame(({ clock, pointer }, delta) =>
     measurePerformanceTask("CameraRig", () => {
@@ -523,7 +545,7 @@ export function CameraRig(props: Props) {
 
           props.onTransitionComplete?.();
         }
-        composeGaze();
+        composeGaze(delta, false);
         return;
       }
 
@@ -564,7 +586,7 @@ export function CameraRig(props: Props) {
           baseLook.z,
         );
         camera.rotateZ(baseRoll.current);
-        composeGaze();
+        composeGaze(delta, false);
         return;
       }
 
@@ -574,7 +596,7 @@ export function CameraRig(props: Props) {
         camera.position.copy(basePosition);
         camera.lookAt(baseLook);
         camera.rotateZ(baseRoll.current);
-        composeGaze();
+        composeGaze(delta, true);
         return;
       }
 
@@ -594,7 +616,7 @@ export function CameraRig(props: Props) {
         baseLook.z,
       );
       camera.rotateZ(baseRoll.current);
-      composeGaze();
+      composeGaze(delta, true);
     }),
   );
   return null;

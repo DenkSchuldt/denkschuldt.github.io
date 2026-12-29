@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+import { OpeningStardust } from "./OpeningStardustCanvas";
+import { OPENING_CREDITS_DURATION_MS } from "./openingStardust";
+
 const OPENING_VISIT_KEY = "cinematic-room:opening-seen";
-const OPENING_CREDITS_DURATION_MS = 10500;
 const ALWAYS_PLAY_OPENING_CREDITS = true;
 
 let openingArrivalConsumed = false;
@@ -17,6 +19,8 @@ export const OPENING_COPY = {
 interface OpeningCreditsProps {
   isOpening: boolean;
   reducedMotion: boolean;
+  mobile: boolean;
+  smartTv: boolean;
   replayKey: number;
   onReturningVisit: () => void;
 }
@@ -24,6 +28,8 @@ interface OpeningCreditsProps {
 export function OpeningCredits({
   isOpening,
   reducedMotion,
+  mobile,
+  smartTv,
   replayKey,
   onReturningVisit,
 }: OpeningCreditsProps) {
@@ -75,6 +81,7 @@ export function OpeningCredits({
         <p className="opening-credit-dimensions">{OPENING_COPY.dimensions}</p>
       </div>
       <p className="opening-credit opening-credit-thesis">{OPENING_COPY.thesis}</p>
+      {!reducedMotion && !smartTv && <OpeningStardust mobile={mobile} />}
     </section>
   );
 }

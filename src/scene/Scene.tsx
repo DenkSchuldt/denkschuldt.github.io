@@ -30,6 +30,7 @@ import { PORTRAIT_COFFEE_POSITION, POEMS_TABLET_PORTRAIT_LAYOUT } from "./sceneL
 import { useRenderDemand } from "./runtime/render-scheduler";
 
 import type { CameraGaze } from "./camera/cameraGaze";
+import type { RoomMotionLook } from "./camera/roomMotionLook";
 import type { CinematicNavigationSystem } from "./camera/useCinematicCamera";
 import type { PoemverseStore } from "./poemverse/poemverseStore";
 import type { ScreenProjectionRef } from "./screenProjection";
@@ -130,6 +131,7 @@ interface SceneProps {
   phoneScreenRef: React.MutableRefObject<THREE.Mesh | null>;
   phoneProjectionRef: ScreenProjectionRef;
   cameraGaze: CameraGaze;
+  roomMotion: RoomMotionLook;
   poemverse: PoemverseStore | null;
   featuredPoemSlug: string | null;
   onSelectPoem: (slug: string) => void;
@@ -155,6 +157,7 @@ export function Scene({
   phoneScreenRef,
   phoneProjectionRef,
   cameraGaze,
+  roomMotion,
   poemverse,
   featuredPoemSlug,
   onSelectPoem,
@@ -220,6 +223,7 @@ export function Scene({
         focusRef={focusRef}
         certificateFocusRef={certificateFocusRef}
         gaze={cameraGaze}
+        roomMotion={roomMotion}
       />
       <Room mobile={isMobileViewport} />
       <Desk

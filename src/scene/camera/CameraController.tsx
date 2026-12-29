@@ -5,6 +5,7 @@ import { CameraRig } from "./CameraRig";
 import { CameraTargetHelpers } from "./CameraTargetHelper";
 
 import type { CameraGaze } from "./cameraGaze";
+import type { RoomMotionLook } from "./roomMotionLook";
 import type { CinematicNavigationSystem } from "./useCinematicCamera";
 
 export function CameraController({
@@ -12,11 +13,13 @@ export function CameraController({
   focusRef,
   certificateFocusRef,
   gaze,
+  roomMotion,
 }: {
   system: CinematicNavigationSystem;
   focusRef: React.MutableRefObject<number>;
   certificateFocusRef: React.MutableRefObject<{ x: number; y: number } | null>;
   gaze?: CameraGaze;
+  roomMotion: RoomMotionLook;
 }) {
   return (
     <>
@@ -54,6 +57,7 @@ export function CameraController({
         onResponsiveMode={system.engine.setResponsiveMode}
         onIntroState={system.engine.setIntroState}
         gaze={gaze}
+        roomMotion={roomMotion}
       />
       <CameraTargetHelpers visible={system.targetHelpers} />
     </>

@@ -2,6 +2,7 @@ export type RenderReason =
   | "navigation-transition"
   | "camera-settle"
   | "camera-breathing"
+  | "camera-motion"
   | "coffee-steam"
   | "projector-beam"
   | "certificate-animation"
